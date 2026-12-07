@@ -1,7 +1,7 @@
 export default function About() {
   return (
     <section className="about" id="about">
-      <div className="seal" aria-hidden="true">TICU</div>
+      <img src="/logo.svg" alt="TICU" width="76" height="76" className="logo" />
       <div>
         <h3>Team Impact Christian University</h3>
         <p>

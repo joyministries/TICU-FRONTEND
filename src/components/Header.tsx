@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Currency, RATES } from '@/lib/data';
 
 export default function Header({ cartCount, onCartClick }: { cartCount: number; onCartClick: () => void }) {
@@ -10,7 +10,7 @@ export default function Header({ cartCount, onCartClick }: { cartCount: number; 
     <header>
       <div className="wrap bar">
         <a className="brand" href="#">
-          <div className="seal" aria-hidden="true">TICU</div>
+          <img src="/logo.svg" alt="TICU" width="40" height="40" className="logo" />
           <div>
             <b>TICU Online Store</b>
             <small>Team Impact Christian University</small>

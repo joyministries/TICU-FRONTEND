@@ -77,17 +77,17 @@ header {
   flex: none;
 }
 
-.seal {
+.logo {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #fff;
-  display: grid;
-  place-items: center;
-  color: var(--blue);
-  font: 600 11px/1 var(--serif);
-  letter-spacing: .02em;
-  border: 3px solid var(--blue);
+}
+
+.about .logo {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 5px solid var(--blue);
 }
 
 .brand b {
@@ -531,11 +531,11 @@ select {
   border-radius: 0 10px 10px 0;
 }
 
-.about .seal {
+.about .logo {
   width: 76px;
   height: 76px;
-  font-size: 17px;
-  border-width: 5px;
+  border-radius: 50%;
+  border: 5px solid var(--blue);
 }
 
 .about h3 {
