@@ -3,8 +3,7 @@ export interface Book {
   t: string;
   a: string;
   r: number;
-  p: number;        // Base price in USD
-  p_africa?: number; // Optional discounted price for African countries (in USD)
+  prices: Record<string, number>; // Price per currency (we set manually)
   f: string;
   cat: string;
   c: string;
@@ -16,55 +15,61 @@ export interface CartItem {
 }
 
 export const BOOKS: Book[] = [
-  { id: 1, t: 'Maths Made Easy', a: 'Pieter van Wyk', r: 4.4, p: 6.54, p_africa: 3.27, f: 'PDF · EPUB', cat: 'Study', c: 'c3' },
-  { id: 2, t: 'Anele and the Moon', a: 'Busi Mthembu', r: 4.8, p: 2.69, p_africa: 1.35, f: 'PDF', cat: 'Kids', c: 'c2' },
-  { id: 3, t: 'Habits of Grace', a: 'Joy Mwangi', r: 4.9, p: 4.13, p_africa: 2.07, f: 'PDF · EPUB', cat: 'Faith', c: 'c1' },
-  { id: 4, t: 'Sell More Online', a: 'Kagiso Sithole', r: 4.2, p: 7.65, p_africa: 3.83, f: 'PDF', cat: 'Business', c: 'c4' },
-  { id: 5, t: 'Rise & Shine', a: 'Tumi Radebe', r: 4.6, p: 4.67, p_africa: 2.34, f: 'PDF · EPUB', cat: 'Faith', c: 'c5' },
-  { id: 6, t: 'Science for Curious Kids', a: 'Dr. A. Pillay', r: 4.5, p: 3.25, p_africa: 1.63, f: 'PDF', cat: 'Kids', c: 'c6' },
+  { 
+    id: 1, 
+    t: 'Maths Made Easy', 
+    a: 'Pieter van Wyk', 
+    r: 4.4, 
+    prices: { USD: 6.54, KES: 650, ZAR: 95, NGN: 4500, GHS: 75, EGP: 180, MAD: 55, TND: 18, XOF: 3200, XAF: 3200, EUR: 6.00, GBP: 5.20 },
+    f: 'PDF · EPUB', cat: 'Study', c: 'c3' 
+  },
+  { 
+    id: 2, 
+    t: 'Anele and the Moon', 
+    a: 'Busi Mthembu', 
+    r: 4.8, 
+    prices: { USD: 2.69, KES: 280, ZAR: 40, NGN: 1800, GHS: 30, EGP: 70, MAD: 22, TND: 7, XOF: 1300, XAF: 1300, EUR: 2.50, GBP: 2.10 },
+    f: 'PDF', cat: 'Kids', c: 'c2' 
+  },
+  { 
+    id: 3, 
+    t: 'Habits of Grace', 
+    a: 'Joy Mwangi', 
+    r: 4.9, 
+    prices: { USD: 4.13, KES: 420, ZAR: 60, NGN: 2800, GHS: 48, EGP: 115, MAD: 35, TND: 11, XOF: 2000, XAF: 2000, EUR: 3.80, GBP: 3.30 },
+    f: 'PDF · EPUB', cat: 'Faith', c: 'c1' 
+  },
+  { 
+    id: 4, 
+    t: 'Sell More Online', 
+    a: 'Kagiso Sithole', 
+    r: 4.2, 
+    prices: { USD: 7.65, KES: 780, ZAR: 110, NGN: 5200, GHS: 90, EGP: 220, MAD: 65, TND: 21, XOF: 3800, XAF: 3800, EUR: 7.00, GBP: 6.10 },
+    f: 'PDF', cat: 'Business', c: 'c4' 
+  },
+  { 
+    id: 5, 
+    t: 'Rise & Shine', 
+    a: 'Tumi Radebe', 
+    r: 4.6, 
+    prices: { USD: 4.67, KES: 480, ZAR: 70, NGN: 3200, GHS: 55, EGP: 135, MAD: 40, TND: 13, XOF: 2300, XAF: 2300, EUR: 4.30, GBP: 3.70 },
+    f: 'PDF · EPUB', cat: 'Faith', c: 'c5' 
+  },
+  { 
+    id: 6, 
+    t: 'Science for Curious Kids', 
+    a: 'Dr. A. Pillay', 
+    r: 4.5, 
+    prices: { USD: 3.25, KES: 340, ZAR: 50, NGN: 2200, GHS: 38, EGP: 90, MAD: 28, TND: 9, XOF: 1600, XAF: 1600, EUR: 3.00, GBP: 2.60 },
+    f: 'PDF', cat: 'Kids', c: 'c6' 
+  },
 ];
 
-// African country codes (ISO 3166-1 alpha-2)
-export const AFRICAN_COUNTRIES = [
-  'DZ', 'AO', 'BJ', 'BW', 'BF', 'BI', 'CV', 'CM', 'CF', 'TD', 'KM', 'CG', 'CD',
-  'CI', 'DJ', 'EG', 'GQ', 'ER', 'SZ', 'ET', 'GA', 'GM', 'GH', 'GN', 'GW', 'KE',
-  'LS', 'LR', 'LY', 'MG', 'MW', 'ML', 'MR', 'MU', 'MA', 'MZ', 'NA', 'NE', 'NG',
-  'RW', 'ST', 'SN', 'SC', 'SL', 'SO', 'ZA', 'SS', 'SD', 'TZ', 'TG', 'TN', 'UG',
-  'ZM', 'ZW'
+export const CURRENCIES = [
+  'USD', 'KES', 'ZAR', 'NGN', 'GHS', 'EGP', 'MAD', 'TND', 'XOF', 'XAF', 'EUR', 'GBP'
 ] as const;
 
-// Currency to country mapping for auto-detection
-export const CURRENCY_TO_COUNTRY: Record<string, string> = {
-  KES: 'KE',  // Kenya
-  ZAR: 'ZA',  // South Africa
-  NGN: 'NG',  // Nigeria
-  GHS: 'GH',  // Ghana
-  EGP: 'EG',  // Egypt
-  MAD: 'MA',  // Morocco
-  TND: 'TN',  // Tunisia
-  XOF: 'SN',  // West African CFA (Senegal)
-  XAF: 'CM',  // Central African CFA (Cameroon)
-  USD: 'US',  // US (non-African)
-  EUR: 'DE',  // EU (non-African)
-  GBP: 'GB',  // UK (non-African)
-};
-
-export const RATES = {
-  USD: 1,
-  KES: 129,
-  ZAR: 18.2,
-  NGN: 1500,  // Nigerian Naira
-  GHS: 15.5,  // Ghanaian Cedi
-  EGP: 30.9,  // Egyptian Pound
-  MAD: 10.1,  // Moroccan Dirham
-  TND: 3.1,   // Tunisian Dinar
-  XOF: 605,   // West African CFA
-  XAF: 605,   // Central African CFA
-  EUR: 0.92,
-  GBP: 0.79,
-} as const;
-
-export type Currency = keyof typeof RATES;
+export type Currency = typeof CURRENCIES[number];
 
 export const CATEGORIES = ['All', ...Array.from(new Set(BOOKS.map((b) => b.cat)))];
 
@@ -79,14 +84,8 @@ export function escapeHtml(s: string): string {
   return s.replace(/[&<>"]/g, (m) => ESCAPE_MAP[m]);
 }
 
-export function isAfricanCurrency(currency: Currency): boolean {
-  const country = CURRENCY_TO_COUNTRY[currency];
-  return country ? AFRICAN_COUNTRIES.includes(country as any) : false;
-}
-
-export function getBookPrice(book: Book, currency: Currency, isAfricanUser = false): number {
-  const basePrice = isAfricanUser && book.p_africa ? book.p_africa : book.p;
-  return basePrice * RATES[currency];
+export function getBookPrice(book: Book, currency: Currency): number {
+  return book.prices[currency] ?? book.prices.USD ?? 0;
 }
 
 export function formatMoney(value: number, currency: Currency): string {

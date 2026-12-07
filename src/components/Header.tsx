@@ -1,9 +1,13 @@
 'use client';
 
 import { useCurrency } from '@/lib/currency-context';
+import { useCart } from '@/lib/cart-context';
+import { CURRENCIES } from '@/lib/data';
 
-export default function Header({ cartCount, onCartClick }: { cartCount: number; onCartClick: () => void }) {
+export default function Header() {
   const { currency, setCurrency } = useCurrency();
+  const { getItemCount, setIsOpen } = useCart();
+  const cartCount = getItemCount();
 
   return (
     <header>
@@ -29,12 +33,12 @@ export default function Header({ cartCount, onCartClick }: { cartCount: number; 
             value={currency}
             onChange={(e) => setCurrency(e.target.value as any)}
           >
-            {Object.keys({ USD: 1, KES: 1, ZAR: 1, NGN: 1, GHS: 1, EGP: 1, MAD: 1, TND: 1, XOF: 1, XAF: 1, EUR: 1, GBP: 1 }).map((c) => (
+            {CURRENCIES.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
           <a className="link" href="#">Sign in</a>
-          <button className="cart" id="cartBtn" aria-label="Cart" onClick={onCartClick}>
+          <button className="cart" id="cartBtn" aria-label="Cart" onClick={() => setIsOpen(true)}>
             Cart <span id="count">{cartCount}</span>
           </button>
         </div>

@@ -1,37 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useCurrency } from '@/lib/currency-context';
+import { useCart } from '@/lib/cart-context';
 import { BOOKS, CATEGORIES, Book, formatMoney, escapeHtml, getBookPrice } from '@/lib/data';
 
-interface LibraryProps {
-  onCartUpdate: (count: number) => void;
-}
-
-export default function Library({ onCartUpdate }: LibraryProps) {
-  const { currency, isAfrican } = useCurrency();
+export default function Library() {
+  const { currency } = useCurrency();
+  const { items, addItem, getItemCount } = useCart();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
-  const [cart, setCart] = useState<Set<number>>(new Set());
 
-  useEffect(() => {
-    onCartUpdate(cart.size);
-  }, [cart, onCartUpdate]);
+  const cartIds = new Set(items.map(item => item.id));
 
   const filteredBooks = BOOKS.filter(
     (b) =>
       (category === 'All' || b.cat === category) &&
       (!query || `${b.t} ${b.a} ${b.cat}`.toLowerCase().includes(query.toLowerCase()))
   );
-
-  const toggleCart = (id: number) => {
-    setCart((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
 
   return (
     <>
@@ -68,26 +54,12 @@ export default function Library({ onCartUpdate }: LibraryProps) {
                   </div>
                 </div>
                 <div className="buy">
-                  <span className="price">{formatMoney(getBookPrice(b, currency, isAfrican), currency)}</span>
-                  {isAfrican && b.p_africa && (
-                    <span className="africa-badge" style={{ 
-                      marginLeft: 8, 
-                      padding: '2px 6px', 
-                      fontSize: '10px', 
-                      background: 'var(--gold)', 
-                      color: '#0a2238', 
-                      borderRadius: '4px',
-                      fontWeight: 600
-                    }}>
-                      Africa Price
-                    </span>
-                  )}
+                  <span className="price">{formatMoney(getBookPrice(b, currency), currency)}</span>
                   <button
-                    className={`add ${cart.has(b.id) ? 'in' : ''}`}
-                    data-id={b.id}
-                    onClick={() => toggleCart(b.id)}
+                    className={`add ${cartIds.has(b.id) ? 'in' : ''}`}
+                    onClick={() => addItem(b)}
                   >
-                    {cart.has(b.id) ? 'In cart' : 'Add to cart'}
+                    {cartIds.has(b.id) ? 'In cart' : 'Add to cart'}
                   </button>
                 </div>
               </article>
@@ -104,6 +76,41 @@ export default function Library({ onCartUpdate }: LibraryProps) {
           border-color: var(--ice);
           color: #0a2238;
           font-weight: 600;
+        }
+        .buy {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-top: 12px;
+          padding-top: 12px;
+          border-top: 1px solid var(--line);
+          gap: 8px;
+        }
+        .price {
+          font: 600 20px/1 var(--serif);
+          white-space: nowrap;
+        }
+        .add {
+          height: 34px;
+          padding: 0 16px;
+          border-radius: 6px;
+          border: 1px solid var(--sky);
+          background: none;
+          color: var(--sky);
+          font-weight: 600;
+          font-size: 14px;
+          cursor: pointer;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+        .add:hover {
+          background: var(--sky);
+          color: #06192b;
+        }
+        .add.in {
+          background: var(--ice);
+          border-color: var(--ice);
+          color: #0a2238;
         }
       `}</style>
     </>
