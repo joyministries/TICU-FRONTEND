@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CurrencyProvider } from '@/lib/currency-context';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
 import Facts from '@/components/Facts';
@@ -12,7 +13,7 @@ export default function Home() {
   const [cartCount, setCartCount] = useState(0);
 
   return (
-    <>
+    <CurrencyProvider>
       <Header cartCount={cartCount} onCartClick={() => {}} />
       <main className="wrap">
         <Hero />
@@ -21,6 +22,6 @@ export default function Home() {
         <About />
       </main>
       <Footer />
-    </>
+    </CurrencyProvider>
   );
 }

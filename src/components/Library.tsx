@@ -1,16 +1,17 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { BOOKS, CATEGORIES, RATES, Currency, Book, formatMoney, escapeHtml } from '@/lib/data';
+import { useCurrency } from '@/lib/currency-context';
+import { BOOKS, CATEGORIES, Book, formatMoney, escapeHtml, getBookPrice } from '@/lib/data';
 
 interface LibraryProps {
   onCartUpdate: (count: number) => void;
 }
 
 export default function Library({ onCartUpdate }: LibraryProps) {
+  const { currency, isAfrican } = useCurrency();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
-  const [currency, setCurrency] = useState<Currency>('USD');
   const [cart, setCart] = useState<Set<number>>(new Set());
 
   useEffect(() => {
@@ -67,7 +68,20 @@ export default function Library({ onCartUpdate }: LibraryProps) {
                   </div>
                 </div>
                 <div className="buy">
-                  <span className="price">{formatMoney(b.p, currency)}</span>
+                  <span className="price">{formatMoney(getBookPrice(b, currency, isAfrican), currency)}</span>
+                  {isAfrican && b.p_africa && (
+                    <span className="africa-badge" style={{ 
+                      marginLeft: 8, 
+                      padding: '2px 6px', 
+                      fontSize: '10px', 
+                      background: 'var(--gold)', 
+                      color: '#0a2238', 
+                      borderRadius: '4px',
+                      fontWeight: 600
+                    }}>
+                      Africa Price
+                    </span>
+                  )}
                   <button
                     className={`add ${cart.has(b.id) ? 'in' : ''}`}
                     data-id={b.id}

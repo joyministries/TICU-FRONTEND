@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { Currency, RATES } from '@/lib/data';
+import { useCurrency } from '@/lib/currency-context';
 
 export default function Header({ cartCount, onCartClick }: { cartCount: number; onCartClick: () => void }) {
-  const [currency, setCurrency] = useState<Currency>('USD');
+  const { currency, setCurrency } = useCurrency();
 
   return (
     <header>
@@ -28,9 +27,9 @@ export default function Header({ cartCount, onCartClick }: { cartCount: number; 
             id="cur"
             aria-label="Currency"
             value={currency}
-            onChange={(e) => setCurrency(e.target.value as Currency)}
+            onChange={(e) => setCurrency(e.target.value as any)}
           >
-            {Object.keys(RATES).map((c) => (
+            {Object.keys({ USD: 1, KES: 1, ZAR: 1, NGN: 1, GHS: 1, EGP: 1, MAD: 1, TND: 1, XOF: 1, XAF: 1, EUR: 1, GBP: 1 }).map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
