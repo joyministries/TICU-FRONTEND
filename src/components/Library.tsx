@@ -1,23 +1,86 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useCurrency } from '@/lib/currency-context';
 import { useCart } from '@/lib/cart-context';
-import { BOOKS, CATEGORIES, Book, formatMoney, escapeHtml, getBookPrice } from '@/lib/data';
+import { api } from '@/lib/api';
+import { formatMoney, escapeHtml } from '@/lib/data';
+
+interface Book {
+  id: number;
+  title: string;
+  description: string;
+  price: number;
+  currency: string;
+  prices: Record<string, number>;
+  categories: { id: number; name: string }[];
+  created_at: string;
+}
 
 export default function Library() {
   const { currency } = useCurrency();
-  const { items, addItem, getItemCount } = useCart();
+  const { items, addItem } = useCart();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  const [books, setBooks] = useState<Book[]>([]);
+  const [categories, setCategories] = useState<string[]>(['All']);
+  const [loading, setLoading] = useState(true);
 
   const cartIds = new Set(items.map(item => item.id));
 
-  const filteredBooks = BOOKS.filter(
+  useEffect(() => {
+    fetchBooks();
+    fetchCategories();
+  }, [currency]);
+
+  useEffect(() => {
+    fetchBooks();
+  }, [currency, query, category]);
+
+  const fetchBooks = async () => {
+    setLoading(true);
+    try {
+      const response = await api.getBooks({
+        currency,
+        search: query || undefined,
+        category_id: category !== 'All' ? category : undefined,
+      });
+      if (response.success) {
+        setBooks(response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch books:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const response = await api.getCategories();
+      if (response.success) {
+        const cats = ['All', ...response.data.map((c: any) => c.name)];
+        setCategories(cats);
+      }
+    } catch (error) {
+      console.error('Failed to fetch categories:', error);
+    }
+  };
+
+  const filteredBooks = books.filter(
     (b) =>
-      (category === 'All' || b.cat === category) &&
-      (!query || `${b.t} ${b.a} ${b.cat}`.toLowerCase().includes(query.toLowerCase()))
+      (category === 'All' || b.categories?.some((c: any) => c.name === category)) &&
+      (!query || `${b.title} ${b.description}`.toLowerCase().includes(query.toLowerCase()))
   );
+
+  const handleAddToCart = (book: Book) => {
+    addItem({
+      id: book.id,
+      title: book.title,
+      price: book.price,
+      currency: book.currency,
+    });
+  };
 
   return (
     <>
@@ -25,7 +88,7 @@ export default function Library() {
         <div className="lib-head">
           <h2>Our library</h2>
           <div className="chips" role="group" aria-label="Filter by category">
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <button
                 key={c}
                 className={`chip ${c === category ? 'active' : ''}`}
@@ -38,26 +101,27 @@ export default function Library() {
           </div>
         </div>
         <div className="grid" id="grid">
-          {filteredBooks.length > 0 ? (
+          {loading ? (
+            <div className="loading">Loading books...</div>
+          ) : filteredBooks.length > 0 ? (
             filteredBooks.map((b) => (
               <article key={b.id} className="book">
-                <div className={`cover ${b.c}`}>
-                  <span className="ct">{escapeHtml(b.t)}</span>
-                  <span className="ca">{escapeHtml(b.a)}</span>
+                <div className={`cover c${((b.id - 1) % 6) + 1}`}>
+                  <span className="ct">{escapeHtml(b.title)}</span>
+                  <span className="ca">{escapeHtml(b.categories?.[0]?.name || 'Book')}</span>
                 </div>
                 <div className="meta">
-                  <div className="a">{escapeHtml(b.a)}</div>
+                  <div className="a">{escapeHtml(b.description)}</div>
                   <div className="rate">
                     <i aria-hidden="true">★</i>
-                    {b.r.toFixed(1)}
-                    <span className="fmt">{b.f}</span>
+                    <span className="fmt">PDF · EPUB</span>
                   </div>
                 </div>
                 <div className="buy">
-                  <span className="price">{formatMoney(getBookPrice(b, currency), currency)}</span>
+                  <span className="price">{formatMoney(b.price, currency)}</span>
                   <button
                     className={`add ${cartIds.has(b.id) ? 'in' : ''}`}
-                    onClick={() => addItem(b)}
+                    onClick={() => handleAddToCart(b)}
                   >
                     {cartIds.has(b.id) ? 'In cart' : 'Add to cart'}
                   </button>
@@ -111,6 +175,12 @@ export default function Library() {
           background: var(--ice);
           border-color: var(--ice);
           color: #0a2238;
+        }
+        .loading {
+          grid-column: 1 / -1;
+          text-align: center;
+          padding: 40px;
+          color: var(--muted);
         }
       `}</style>
     </>

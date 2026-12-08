@@ -1,17 +1,20 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { Book, getBookPrice, formatMoney, BOOKS } from '@/lib/data';
 import { useCurrency } from './currency-context';
+import { formatMoney } from '@/lib/data';
 
 export interface CartItem {
   id: number;
+  title: string;
+  price: number;
+  currency: string;
   quantity: number;
 }
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (book: Book) => void;
+  addItem: (book: { id: number; title: string; price: number; currency: string }) => void;
   removeItem: (id: number) => void;
   updateQuantity: (id: number, quantity: number) => void;
   clearCart: () => void;
@@ -50,7 +53,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items, synced]);
 
-  const addItem = useCallback((book: Book) => {
+  const addItem = useCallback((book: { id: number; title: string; price: number; currency: string }) => {
     setItems(prev => {
       const existing = prev.find(item => item.id === book.id);
       if (existing) {
@@ -58,7 +61,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
           item.id === book.id ? { ...item, quantity: item.quantity + 1 } : item
         );
       }
-      return [...prev, { id: book.id, quantity: 1 }];
+      return [...prev, { 
+        id: book.id, 
+        title: book.title, 
+        price: book.price, 
+        currency: book.currency, 
+        quantity: 1 
+      }];
     });
     setIsOpen(true);
   }, []);
@@ -83,11 +92,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const getTotal = useCallback(() => {
     return items.reduce((total, item) => {
-      const book = BOOKS.find(b => b.id === item.id);
-      if (!book) return total;
-      return total + getBookPrice(book, currency) * item.quantity;
+      // Use the price stored in the cart item (which is already in the selected currency)
+      return total + item.price * item.quantity;
     }, 0);
-  }, [items, currency]);
+  }, [items]);
 
   const getItemCount = useCallback(() => {
     return items.reduce((count, item) => count + item.quantity, 0);
