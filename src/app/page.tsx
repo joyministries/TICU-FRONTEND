@@ -2,6 +2,7 @@
 
 import { CurrencyProvider } from '@/lib/currency-context';
 import { CartProvider } from '@/lib/cart-context';
+import { AuthProvider } from '@/lib/auth-context';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
 import Facts from '@/components/Facts';
@@ -14,15 +15,17 @@ export default function Home() {
   return (
     <CurrencyProvider>
       <CartProvider>
-        <Header />
-        <main className="wrap">
-          <Hero />
-          <Facts />
-          <Library />
-          <About />
-        </main>
-        <Footer />
-        <CartDrawer />
+        <AuthProvider>
+          <Header />
+          <main className="wrap">
+            <Hero />
+            <Facts />
+            <Library />
+            <About />
+          </main>
+          <Footer />
+          <CartDrawer />
+        </AuthProvider>
       </CartProvider>
     </CurrencyProvider>
   );

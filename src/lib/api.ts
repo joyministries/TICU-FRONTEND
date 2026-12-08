@@ -32,6 +32,19 @@ class ApiService {
     return this.request<{ success: boolean; data: any[] }>(`/public/books?${query.toString()}`);
   }
 
+  // Generic GET method
+  async get<T>(endpoint: string): Promise<{ success: boolean; data: T }> {
+    return this.request(endpoint);
+  }
+
+  // Generic POST method
+  async post<T>(endpoint: string, data: any): Promise<{ success: boolean; data: T; error?: string }> {
+    return this.request(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   async getBook(id: number, currency = 'USD') {
     return this.request<{ success: boolean; data: any }>(`/public/books/${id}?currency=${currency}`);
   }

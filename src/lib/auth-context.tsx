@@ -1,0 +1,116 @@
+'use client';
+
+import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { api } from '@/lib/api';
+
+interface User {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+interface AuthContextType {
+  user: User | null;
+  token: string | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (data: { username: string; email: string; password: string; first_name?: string; last_name?: string }) => Promise<void>;
+  logout: () => void;
+  isAuthenticated: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Load token and user from localStorage on mount
+  useEffect(() => {
+    const savedToken = localStorage.getItem('ticu-auth-token');
+    const savedUser = localStorage.getItem('ticu-auth-user');
+    
+    if (savedToken) {
+      setToken(savedToken);
+    }
+    if (savedUser) {
+      setUser(JSON.parse(savedUser));
+    }
+    setLoading(false);
+  }, []);
+
+  // Fetch user profile when token changes
+  useEffect(() => {
+    if (token) {
+      api.get<User>('/auth/me').then(response => {
+        if (response.success) {
+          setUser(response.data);
+          localStorage.setItem('ticu-auth-user', JSON.stringify(response.data));
+        }
+      }).catch(() => {
+        // Token invalid, clear auth
+        logout();
+      });
+    }
+  }, [token]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const response = await api.post<{ user: User; token: string }>('/auth/login', { email, password });
+    if (response.success) {
+      const { user, token } = response.data;
+      setToken(token);
+      setUser(user);
+      localStorage.setItem('ticu-auth-token', token);
+      localStorage.setItem('ticu-auth-user', JSON.stringify(user));
+    } else {
+      throw new Error(response.error || 'Login failed');
+    }
+  }, []);
+
+  const register = useCallback(async (data: { username: string; email: string; password: string; first_name?: string; last_name?: string }) => {
+    const response = await api.post<{ user: User; token: string }>('/auth/register', data);
+    if (response.success) {
+      const { user, token } = response.data;
+      setToken(token);
+      setUser(user);
+      localStorage.setItem('ticu-auth-token', token);
+      localStorage.setItem('ticu-auth-user', JSON.stringify(user));
+    } else {
+      throw new Error(response.error || 'Registration failed');
+    }
+  }, []);
+
+  const logout = useCallback(() => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem('ticu-auth-token');
+    localStorage.removeItem('ticu-auth-user');
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{
+      user,
+      token,
+      loading,
+      login,
+      register,
+      logout,
+      isAuthenticated: !!token && !!user,
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
