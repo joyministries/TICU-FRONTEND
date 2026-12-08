@@ -16,7 +16,7 @@ export default function Header() {
   return (
     <header>
       <div className="wrap bar">
-        <a className="brand" href="#">
+        <a className="brand" href="/">
           <img src="/logo.svg" alt="TICU" width="40" height="40" className="logo" />
           <div>
             <b>TICU Online Store</b>

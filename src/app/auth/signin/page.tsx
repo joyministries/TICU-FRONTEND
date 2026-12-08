@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { formatMoney } from '@/lib/data';
+import { AuthPageWrapper } from '@/components/AuthWrapper';
 
-export default function SignInPage() {
+function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useAuth();
@@ -113,5 +113,13 @@ export default function SignInPage() {
         Don't have an account? <a href="/auth/signup" style={{ color: 'var(--sky)', fontWeight: 600 }}>Create one</a>
       </p>
     </main>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <AuthPageWrapper>
+      <SignInContent />
+    </AuthPageWrapper>
   );
 }
