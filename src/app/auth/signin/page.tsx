@@ -24,7 +24,8 @@ function SignInForm() {
 
     try {
       const loggedIn = await login(email, password);
-      const destination = loggedIn.role === 'admin' ? '/admin' : callbackUrl;
+      const destination =
+        callbackUrl !== '/' ? callbackUrl : loggedIn.role === 'admin' ? '/admin' : '/';
       router.push(destination);
       router.refresh();
     } catch (err: any) {
