@@ -32,35 +32,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Load token and user from localStorage on mount
-  useEffect(() => {
-    const savedToken = localStorage.getItem('ticu-auth-token');
-    const savedUser = localStorage.getItem('ticu-auth-user');
-    
-    if (savedToken) {
-      setToken(savedToken);
-    }
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
-    setLoading(false);
-  }, []);
-
-  // Fetch user profile when token changes
-  useEffect(() => {
-    if (token) {
-      api.get<User>('/auth/me').then(response => {
-        if (response.success) {
-          setUser(response.data);
-          localStorage.setItem('ticu-auth-user', JSON.stringify(response.data));
-        }
-      }).catch(() => {
-        // Token invalid, clear auth
-        logout();
-      });
-    }
-  }, [token]);
-
   const login = useCallback(async (email: string, password: string): Promise<User> => {
     const response = await api.post<{ user: User; token: string }>('/auth/login', { email, password });
     if (response.success) {
@@ -95,6 +66,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('ticu-auth-token');
     localStorage.removeItem('ticu-auth-user');
   }, []);
+
+  // Load token and user from localStorage on mount
+  useEffect(() => {
+    const savedToken = localStorage.getItem('ticu-auth-token');
+    const savedUser = localStorage.getItem('ticu-auth-user');
+
+    if (savedToken) {
+      setToken(savedToken);
+    }
+    if (savedUser) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch {
+        localStorage.removeItem('ticu-auth-user');
+      }
+    }
+    setLoading(false);
+  }, []);
+
+  // Fetch user profile when token changes. Only clear the session when the
+  // token is actually rejected (401/403) — a transient network/server error
+  // must not log an otherwise-valid user out.
+  useEffect(() => {
+    if (!token) return;
+    api.get<User>('/auth/me').then((response) => {
+      if (response.success) {
+        setUser(response.data);
+        localStorage.setItem('ticu-auth-user', JSON.stringify(response.data));
+      }
+    }).catch((err: any) => {
+      const status = err?.status;
+      if (status === 401 || status === 403) {
+        logout();
+      } else {
+        console.warn('Keeping local session; /auth/me failed with', status ?? err?.message);
+      }
+    });
+  }, [token, logout]);
 
   return (
     <AuthContext.Provider value={{
