@@ -9,6 +9,7 @@ interface User {
   email: string;
   first_name: string;
   last_name: string;
+  role: string;
   is_active: boolean;
   created_at: string;
 }
@@ -17,10 +18,11 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: { username: string; email: string; password: string; first_name?: string; last_name?: string }) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
+  register: (data: { username: string; email: string; password: string; first_name?: string; last_name?: string }) => Promise<User>;
   logout: () => void;
   isAuthenticated: boolean;
+  isAdmin: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -59,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [token]);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string): Promise<User> => {
     const response = await api.post<{ user: User; token: string }>('/auth/login', { email, password });
     if (response.success) {
       const { user, token } = response.data;
@@ -67,12 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(user);
       localStorage.setItem('ticu-auth-token', token);
       localStorage.setItem('ticu-auth-user', JSON.stringify(user));
+      return user;
     } else {
       throw new Error(response.error || 'Login failed');
     }
   }, []);
 
-  const register = useCallback(async (data: { username: string; email: string; password: string; first_name?: string; last_name?: string }) => {
+  const register = useCallback(async (data: { username: string; email: string; password: string; first_name?: string; last_name?: string }): Promise<User> => {
     const response = await api.post<{ user: User; token: string }>('/auth/register', data);
     if (response.success) {
       const { user, token } = response.data;
@@ -80,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(user);
       localStorage.setItem('ticu-auth-token', token);
       localStorage.setItem('ticu-auth-user', JSON.stringify(user));
+      return user;
     } else {
       throw new Error(response.error || 'Registration failed');
     }
@@ -101,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       logout,
       isAuthenticated: !!token && !!user,
+      isAdmin: user?.role === 'admin',
     }}>
       {children}
     </AuthContext.Provider>

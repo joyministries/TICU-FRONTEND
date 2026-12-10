@@ -2,12 +2,11 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { AuthPageWrapper } from '@/components/AuthWrapper';
 
-function SignInContent() {
+function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useAuth();
@@ -24,8 +23,9 @@ function SignInContent() {
     setLoading(true);
 
     try {
-      await login(email, password);
-      router.push(callbackUrl);
+      const loggedIn = await login(email, password);
+      const destination = loggedIn.role === 'admin' ? '/admin' : callbackUrl;
+      router.push(destination);
       router.refresh();
     } catch (err: any) {
       setError(err.message || 'Login failed');
@@ -41,8 +41,7 @@ function SignInContent() {
       alignItems: 'center',
       justifyContent: 'center',
       padding: '24px',
-      background: 'rgba(10,22,35,0.9)',
-      backdropFilter: 'blur(8px)',
+      background: 'var(--bg)',
     }}>
       <div style={{
         width: '100%',
@@ -138,8 +137,14 @@ function SignInContent() {
 
 export default function SignInPage() {
   return (
-    <AuthPageWrapper>
-      <SignInContent />
-    </AuthPageWrapper>
+    <Suspense
+      fallback={
+        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}>
+          Loading...
+        </div>
+      }
+    >
+      <SignInForm />
+    </Suspense>
   );
 }

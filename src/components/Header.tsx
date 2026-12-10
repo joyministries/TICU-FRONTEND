@@ -73,14 +73,16 @@ export default function Header() {
                     <div style={{ fontWeight: 600, color: 'var(--text)' }}>{user?.email}</div>
                     <div>{user?.username}</div>
                   </div>
+                  {user?.role === 'admin' && (
+                    <a href="/admin" style={{ display: 'block', padding: '12px 16px', color: 'var(--sky)', fontWeight: 600, fontSize: 14 }}>
+                      Admin Dashboard
+                    </a>
+                  )}
                   <a href="/auth/account" style={{ display: 'block', padding: '12px 16px', color: 'var(--text)', fontSize: 14 }}>
                     My Account
                   </a>
                   <a href="/auth/orders" style={{ display: 'block', padding: '12px 16px', color: 'var(--text)', fontSize: 14 }}>
                     My Orders
-                  </a>
-                  <a href="/auth/library" style={{ display: 'block', padding: '12px 16px', color: 'var(--text)', fontSize: 14 }}>
-                    My Library
                   </a>
                   <hr style={{ borderColor: 'var(--line)', margin: '8px 0' }} />
                   <button

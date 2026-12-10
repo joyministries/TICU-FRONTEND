@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './admin/admin.css';
 import { AuthProvider } from '@/lib/auth-context';
 
 export const metadata: Metadata = {

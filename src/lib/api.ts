@@ -1,12 +1,37 @@
 // API Service for TICU Frontend
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://ticu-backend.vercel.app/api';
+const API_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
+
+/**
+ * Resolve a stored media path to a usable URL.
+ * Uploaded files are stored relative (`/uploads/…`) but served by the API host,
+ * not the frontend origin — so they must be prefixed with the API origin.
+ * Absolute URLs, data URIs and frontend-public paths (`/ebooks/…`) pass through.
+ */
+export function mediaUrl(path?: string | null): string {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) return path;
+  if (path.startsWith('/uploads')) return `${API_ORIGIN}${path}`;
+  return path;
+}
 
 class ApiService {
+  private getToken(): string | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      return localStorage.getItem('ticu-auth-token');
+    } catch {
+      return null;
+    }
+  }
+
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${API_BASE}${endpoint}`;
+    const token = this.getToken();
     const response = await fetch(url, {
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers,
       },
       ...options,
@@ -83,6 +108,69 @@ class ApiService {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  // ---- Admin: books ----
+  async getAdminBooks() {
+    return this.request<{ success: boolean; data: any[] }>('/books');
+  }
+
+  async createBook(data: Record<string, any>) {
+    return this.request<{ success: boolean; data: any }>('/books', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateBook(id: number, data: Record<string, any>) {
+    return this.request<{ success: boolean; data: any }>(`/books/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteBook(id: number) {
+    return this.request<{ success: boolean; message?: string }>(`/books/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ---- Admin: categories ----
+  async createCategory(data: { name: string; description?: string; color?: string; type?: string; icon?: string; sort_order?: number }) {
+    return this.request<{ success: boolean; data: any }>('/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateCategory(id: number, data: Record<string, any>) {
+    return this.request<{ success: boolean; data: any }>(`/categories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteCategory(id: number) {
+    return this.request<{ success: boolean; message?: string }>(`/categories/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ---- Admin: file upload (multipart) ----
+  async uploadFile(file: File): Promise<{ success: boolean; data: { url: string; filename: string; size: number } }> {
+    const token = this.getToken();
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/admin/upload`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Upload failed' }));
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    return res.json();
   }
 }
 

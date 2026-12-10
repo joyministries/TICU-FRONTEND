@@ -1,4 +1,37 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api, mediaUrl } from '@/lib/api';
+
+interface Book {
+  id: number;
+  title: string;
+  author: string;
+  cover_path: string;
+  format: string;
+}
+
 export default function Hero() {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchFeaturedBooks();
+  }, []);
+
+  const fetchFeaturedBooks = async () => {
+    try {
+      const response = await api.getBooks({ limit: 3 });
+      if (response.success) {
+        setBooks(response.data.slice(0, 3));
+      }
+    } catch (error) {
+      console.error('Failed to fetch featured books:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <section className="hero">
       <div>
@@ -12,18 +45,32 @@ export default function Hero() {
         </div>
       </div>
       <div className="stage" aria-hidden="true">
-        <div className="cover c2">
-          <span className="ct">Anele and the Moon</span>
-          <span className="ca">Busi Mthembu</span>
-        </div>
-        <div className="cover c1">
-          <span className="ct">Habits of Grace</span>
-          <span className="ca">Joy Mwangi</span>
-        </div>
-        <div className="cover c3">
-          <span className="ct">Maths Made Easy</span>
-          <span className="ca">Pieter van Wyk</span>
-        </div>
+        {loading ? (
+          <>
+            <div className="cover c2"><span className="ct">Loading...</span><span className="ca"></span></div>
+            <div className="cover c1"><span className="ct">Loading...</span><span className="ca"></span></div>
+            <div className="cover c3"><span className="ct">Loading...</span><span className="ca"></span></div>
+          </>
+        ) : books.length > 0 ? (
+          books.map((book, index) => (
+            <div key={book.id} className={`cover c${(index % 6) + 1}`}>
+              {book.cover_path ? (
+                <img src={mediaUrl(book.cover_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <>
+                  <span className="ct">{book.title}</span>
+                  <span className="ca">{book.author}</span>
+                </>
+              )}
+            </div>
+          ))
+        ) : (
+          <>
+            <div className="cover c2"><span className="ct">Anele and the Moon</span><span className="ca">Busi Mthembu</span></div>
+            <div className="cover c1"><span className="ct">Habits of Grace</span><span className="ca">Joy Mwangi</span></div>
+            <div className="cover c3"><span className="ct">Maths Made Easy</span><span className="ca">Pieter van Wyk</span></div>
+          </>
+        )}
       </div>
     </section>
   );
