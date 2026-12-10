@@ -1,12 +1,16 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCart } from '@/lib/cart-context';
 import { useCurrency } from '@/lib/currency-context';
-import { BOOKS, formatMoney, getBookPrice, escapeHtml } from '@/lib/data';
+import { useAuth } from '@/lib/auth-context';
+import { formatMoney } from '@/lib/data';
 
 export default function CartDrawer() {
   const { items, isOpen, setIsOpen, removeItem, updateQuantity, getTotal, clearCart } = useCart();
   const { currency } = useCurrency();
+  const { isAuthenticated } = useAuth();
+  const router = useRouter();
 
   if (!isOpen) return null;
 
@@ -33,28 +37,23 @@ export default function CartDrawer() {
         {items.length === 0 ? (
           <div className="cart-empty">
             <p>Your cart is empty</p>
-            <a href="#library" className="btn" onClick={() => setIsOpen(false)}>Browse books</a>
+            <a href="/library" className="btn" onClick={() => setIsOpen(false)}>Browse books</a>
           </div>
         ) : (
           <>
             <div className="cart-items">
               {items.map(item => {
-                const book = BOOKS.find(b => b.id === item.id);
-                if (!book) return null;
-                const price = getBookPrice(book, currency);
-                const lineTotal = price * item.quantity;
+                const lineTotal = item.price * item.quantity;
                 return (
                   <div key={item.id} className="cart-item">
                     <div className="cart-item-cover">
-                      <div className={`cover ${book.c}`} style={{ width: 60, height: 90, padding: '10px 8px' }}>
-                        <span className="ct" style={{ fontSize: 11 }}>{escapeHtml(book.t)}</span>
-                        <span className="ca" style={{ fontSize: 9 }}>{escapeHtml(book.a)}</span>
+                      <div className="cover c1" style={{ width: 60, height: 90, padding: '10px 8px' }}>
+                        <span className="ct" style={{ fontSize: 11 }}>{item.title}</span>
                       </div>
                     </div>
                     <div className="cart-item-details">
-                      <h4>{escapeHtml(book.t)}</h4>
-                      <p className="cart-item-author">{escapeHtml(book.a)}</p>
-                      <div className="cart-item-price">{formatMoney(price, currency)}</div>
+                      <h4>{item.title}</h4>
+                      <div className="cart-item-price">{formatMoney(item.price, currency)}</div>
                     </div>
                     <div className="cart-item-controls">
                       <div className="quantity-selector">
@@ -100,11 +99,19 @@ export default function CartDrawer() {
                   <span>{formatMoney(getTotal() * 1.16, currency)}</span>
                 </div>
               </div>
-              <button className="checkout-btn" onClick={() => alert('Checkout - would redirect to login/register')}>
-                Proceed to Checkout
+              <button
+                className="checkout-btn"
+                onClick={() => {
+                  setIsOpen(false);
+                  router.push(isAuthenticated ? '/checkout' : '/auth/signin?callback=/checkout');
+                }}
+              >
+                {isAuthenticated ? 'Proceed to Checkout' : 'Sign in to checkout'}
               </button>
               <p className="cart-note">
-                {items.length > 0 && 'Your cart is saved. Sign in or register to complete your purchase.'}
+                {isAuthenticated
+                  ? 'You are signed in. Review your order at checkout.'
+                  : 'Sign in or register to complete your purchase.'}
               </p>
             </div>
           </>

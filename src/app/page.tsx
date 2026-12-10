@@ -18,7 +18,7 @@ export default function Home() {
         <main className="wrap">
           <Hero />
           <Facts />
-          <Library />
+          <Library preview />
           <About />
         </main>
         <Footer />

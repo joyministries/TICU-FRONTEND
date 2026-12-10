@@ -40,7 +40,7 @@ export default function Hero() {
           Every title is chosen to help you grow. Pay once with PayFast and your download lands in your inbox straight away.
         </p>
         <div className="cta">
-          <a className="btn" href="#library">Browse the library</a>
+          <a className="btn" href="/library">Browse the library</a>
           <a className="btn ghost" href="#about">About TICU</a>
         </div>
       </div>
