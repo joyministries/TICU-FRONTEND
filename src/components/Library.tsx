@@ -155,7 +155,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                 </Link>
                 <div className="meta">
                   <Link className="t" href={`/books/${b.id}`}>{b.title}</Link>
-                  {b.author && <div className="a">{b.author}</div>}
+                  <div className="a">{b.author || '\u00A0'}</div>
                   <div className="rate">
                     <i aria-hidden="true">★</i>
                     <span className="fmt">{b.format || 'PDF · EPUB'}</span>
@@ -164,15 +164,60 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                 <div className="buy">
                   <span className="price">{formatMoney(b.prices?.USD ?? b.price, currency)}</span>
                   <span className="buy-actions">
-                    <Link className={`add ${preview ? 'in' : 'ghost'}`} href={`/books/${b.id}`}>
-                      View
+                    <Link
+                      className="icon-btn"
+                      href={`/books/${b.id}`}
+                      aria-label={`View ${b.title}`}
+                      title="View book"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
                     </Link>
                     {!preview && (
                       <button
-                        className={`add ${cartIds.has(b.id) ? 'in' : ''}`}
+                        type="button"
+                        className={`icon-btn cart-btn ${cartIds.has(b.id) ? 'in' : ''}`}
                         onClick={() => handleAddToCart(b)}
+                        aria-label={cartIds.has(b.id) ? 'In cart' : `Add ${b.title} to cart`}
+                        title={cartIds.has(b.id) ? 'In cart' : 'Add to cart'}
                       >
-                        {cartIds.has(b.id) ? 'In cart' : 'Add to cart'}
+                        {cartIds.has(b.id) ? (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        ) : (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <circle cx="9" cy="20" r="1.4" />
+                            <circle cx="18" cy="20" r="1.4" />
+                            <path d="M2 3h3l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.2L21 7H6" />
+                          </svg>
+                        )}
                       </button>
                     )}
                   </span>
@@ -209,8 +254,22 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           outline: 2px solid var(--ice);
           outline-offset: 3px;
         }
+        .book {
+          height: 100%;
+          min-width: 0;
+        }
+        .book .cover {
+          flex-shrink: 0;
+        }
+        .meta {
+          min-width: 0;
+        }
         .meta .t {
-          display: inline-block;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          min-height: 2.5em;
           color: inherit;
           text-decoration: none;
         }
@@ -218,19 +277,59 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           color: var(--sky);
           text-decoration: underline;
         }
+        .meta .a {
+          min-height: 20px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .fmt {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .rate {
+          margin-bottom: 12px;
+        }
         .buy-actions {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 6px;
+          flex-shrink: 0;
         }
-        .add.ghost {
-          color: var(--muted);
-          border-color: var(--line);
+        .icon-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 36px;
+          height: 36px;
+          padding: 0;
+          border-radius: 8px;
+          border: 1px solid var(--line);
+          background: none;
+          color: var(--sky);
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
-        .add.ghost:hover {
+        .icon-btn:hover {
+          background: var(--sky);
+          border-color: var(--sky);
           color: #06192b;
+        }
+        .icon-btn:focus-visible {
+          outline: 2px solid var(--ice);
+          outline-offset: 2px;
+        }
+        .icon-btn svg {
+          width: 17px;
+          height: 17px;
+          display: block;
+        }
+        .icon-btn.in {
           background: var(--ice);
           border-color: var(--ice);
+          color: #0a2238;
         }
         .desc-pop {
           position: absolute;
@@ -277,36 +376,19 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-top: 12px;
+          margin-top: auto;
           padding-top: 12px;
           border-top: 1px solid var(--line);
-          gap: 8px;
+          gap: 10px;
+          min-width: 0;
         }
         .price {
-          font: 600 20px/1 var(--serif);
+          flex: 1 1 auto;
+          min-width: 0;
+          font: 600 19px/1 var(--serif);
           white-space: nowrap;
-        }
-        .add {
-          height: 34px;
-          padding: 0 16px;
-          border-radius: 6px;
-          border: 1px solid var(--sky);
-          background: none;
-          color: var(--sky);
-          font-weight: 600;
-          font-size: 14px;
-          cursor: pointer;
-          white-space: nowrap;
-          flex-shrink: 0;
-        }
-        .add:hover {
-          background: var(--sky);
-          color: #06192b;
-        }
-        .add.in {
-          background: var(--ice);
-          border-color: var(--ice);
-          color: #0a2238;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .loading {
           grid-column: 1 / -1;
