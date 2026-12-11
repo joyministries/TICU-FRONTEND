@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useCurrency } from '@/lib/currency-context';
 import { useCart } from '@/lib/cart-context';
 import { mediaUrl } from '@/lib/api';
@@ -125,7 +126,12 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           ) : filteredBooks.length > 0 ? (
             shownBooks.map((b) => (
               <article key={b.id} className="book">
-                <div className={`cover ${b.cover_path && !brokenCovers[b.id] ? 'has-cover' : `c${((b.id - 1) % 6) + 1}`}`}>
+                <Link
+                  className={`cover card-link ${b.cover_path && !brokenCovers[b.id] ? 'has-cover' : `c${((b.id - 1) % 6) + 1}`}`}
+                  href={`/books/${b.id}`}
+                  aria-label={`View ${b.title}`}
+                  title={b.description || b.short_description || b.title}
+                >
                   {b.cover_path && !brokenCovers[b.id] ? (
                     <img
                       src={mediaUrl(b.cover_path)}
@@ -141,9 +147,14 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                       <span className="ca">{b.categories?.[0]?.name || 'Book'}</span>
                     </>
                   )}
-                </div>
+                  {(b.description || b.short_description) && (
+                    <span className="desc-pop" aria-hidden="true">
+                      <span className="desc-inner">{b.description || b.short_description}</span>
+                    </span>
+                  )}
+                </Link>
                 <div className="meta">
-                  <div className="t">{b.title}</div>
+                  <Link className="t" href={`/books/${b.id}`}>{b.title}</Link>
                   {b.author && <div className="a">{b.author}</div>}
                   <div className="rate">
                     <i aria-hidden="true">★</i>
@@ -152,16 +163,19 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                 </div>
                 <div className="buy">
                   <span className="price">{formatMoney(b.prices?.USD ?? b.price, currency)}</span>
-                  {preview ? (
-                    <a className="add in view-link" href="/library">View</a>
-                  ) : (
-                    <button
-                      className={`add ${cartIds.has(b.id) ? 'in' : ''}`}
-                      onClick={() => handleAddToCart(b)}
-                    >
-                      {cartIds.has(b.id) ? 'In cart' : 'Add to cart'}
-                    </button>
-                  )}
+                  <span className="buy-actions">
+                    <Link className={`add ${preview ? 'in' : 'ghost'}`} href={`/books/${b.id}`}>
+                      View
+                    </Link>
+                    {!preview && (
+                      <button
+                        className={`add ${cartIds.has(b.id) ? 'in' : ''}`}
+                        onClick={() => handleAddToCart(b)}
+                      >
+                        {cartIds.has(b.id) ? 'In cart' : 'Add to cart'}
+                      </button>
+                    )}
+                  </span>
                 </div>
               </article>
             ))
@@ -186,10 +200,67 @@ export default function Library({ preview = false }: { preview?: boolean }) {
         .lib-viewall:hover {
           text-decoration: underline;
         }
-        .view-link {
-          display: inline-flex;
+        .card-link {
+          display: flex;
+          color: inherit;
+          text-decoration: none;
+        }
+        .card-link:focus-visible {
+          outline: 2px solid var(--ice);
+          outline-offset: 3px;
+        }
+        .meta .t {
+          display: inline-block;
+          color: inherit;
+          text-decoration: none;
+        }
+        .meta .t:hover {
+          color: var(--sky);
+          text-decoration: underline;
+        }
+        .buy-actions {
+          display: flex;
           align-items: center;
-          justify-content: center;
+          gap: 8px;
+        }
+        .add.ghost {
+          color: var(--muted);
+          border-color: var(--line);
+        }
+        .add.ghost:hover {
+          color: #06192b;
+          background: var(--ice);
+          border-color: var(--ice);
+        }
+        .desc-pop {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: flex-end;
+          padding: 14px;
+          background: linear-gradient(
+            to top,
+            rgba(4, 16, 28, 0.94) 0%,
+            rgba(4, 16, 28, 0.82) 45%,
+            rgba(4, 16, 28, 0) 100%
+          );
+          color: #eaf3fb;
+          opacity: 0;
+          transition: opacity 0.22s ease;
+          pointer-events: none;
+        }
+        .desc-inner {
+          display: -webkit-box;
+          -webkit-line-clamp: 7;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          font-size: 12.5px;
+          line-height: 1.5;
+          text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+        }
+        .book:hover .desc-pop,
+        .book:focus-within .desc-pop {
+          opacity: 1;
         }
         .lib-more {
           display: flex;
