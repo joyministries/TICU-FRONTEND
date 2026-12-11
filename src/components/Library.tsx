@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCurrency } from '@/lib/currency-context';
 import { useCart } from '@/lib/cart-context';
 import { mediaUrl } from '@/lib/api';
@@ -17,6 +18,7 @@ import { formatMoney } from '@/lib/data';
 
 export default function Library({ preview = false }: { preview?: boolean }) {
   const { currency } = useCurrency();
+  const router = useRouter();
   const { items, addItem } = useCart();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -125,12 +127,17 @@ export default function Library({ preview = false }: { preview?: boolean }) {
             <div className="loading">Loading books...</div>
           ) : filteredBooks.length > 0 ? (
             shownBooks.map((b) => (
-              <article key={b.id} className="book">
+              <article
+                key={b.id}
+                className="book"
+                onClick={() => router.push(`/books/${b.id}`)}
+              >
                 <Link
                   className={`cover card-link ${b.cover_path && !brokenCovers[b.id] ? 'has-cover' : `c${((b.id - 1) % 6) + 1}`}`}
                   href={`/books/${b.id}`}
                   aria-label={`View ${b.title}`}
                   title={b.description || b.short_description || b.title}
+                  onClick={(e) => e.stopPropagation()}
                 >
                   {b.cover_path && !brokenCovers[b.id] ? (
                     <img
@@ -154,7 +161,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                   )}
                 </Link>
                 <div className="meta">
-                  <Link className="t" href={`/books/${b.id}`}>{b.title}</Link>
+                  <Link className="t" href={`/books/${b.id}`} onClick={(e) => e.stopPropagation()}>{b.title}</Link>
                   <div className="a">{b.author || '\u00A0'}</div>
                   <div className="rate">
                     <i aria-hidden="true">★</i>
@@ -165,10 +172,11 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                   <span className="price">{formatMoney(b.prices?.USD ?? b.price, currency)}</span>
                   <span className="buy-actions">
                     <Link
-                      className="icon-btn"
+                      className="view-btn"
                       href={`/books/${b.id}`}
                       aria-label={`View ${b.title}`}
                       title="View book"
+                      onClick={(e) => e.stopPropagation()}
                     >
                       <svg
                         viewBox="0 0 24 24"
@@ -182,12 +190,16 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                         <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
                         <circle cx="12" cy="12" r="3" />
                       </svg>
+                      <span>View</span>
                     </Link>
                     {!preview && (
                       <button
                         type="button"
                         className={`icon-btn cart-btn ${cartIds.has(b.id) ? 'in' : ''}`}
-                        onClick={() => handleAddToCart(b)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCart(b);
+                        }}
                         aria-label={cartIds.has(b.id) ? 'In cart' : `Add ${b.title} to cart`}
                         title={cartIds.has(b.id) ? 'In cart' : 'Add to cart'}
                       >
@@ -245,26 +257,27 @@ export default function Library({ preview = false }: { preview?: boolean }) {
         .lib-viewall:hover {
           text-decoration: underline;
         }
-        .card-link {
+        :global(.card-link) {
           display: flex;
           color: inherit;
           text-decoration: none;
         }
-        .card-link:focus-visible {
+        :global(.card-link:focus-visible) {
           outline: 2px solid var(--ice);
           outline-offset: 3px;
         }
         .book {
           height: 100%;
           min-width: 0;
+          cursor: pointer;
         }
-        .book .cover {
+        :global(.book .cover) {
           flex-shrink: 0;
         }
         .meta {
           min-width: 0;
         }
-        .meta .t {
+        :global(.meta .t) {
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
@@ -273,7 +286,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           color: inherit;
           text-decoration: none;
         }
-        .meta .t:hover {
+        :global(.meta .t:hover) {
           color: var(--sky);
           text-decoration: underline;
         }
@@ -297,7 +310,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           gap: 6px;
           flex-shrink: 0;
         }
-        .icon-btn {
+        :global(.icon-btn) {
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -312,24 +325,54 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           flex-shrink: 0;
           transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
-        .icon-btn:hover {
+        :global(.icon-btn:hover) {
           background: var(--sky);
           border-color: var(--sky);
           color: #06192b;
         }
-        .icon-btn:focus-visible {
+        :global(.icon-btn:focus-visible) {
           outline: 2px solid var(--ice);
           outline-offset: 2px;
         }
-        .icon-btn svg {
+        :global(.icon-btn svg) {
           width: 17px;
           height: 17px;
           display: block;
         }
-        .icon-btn.in {
+        :global(.icon-btn.in) {
           background: var(--ice);
           border-color: var(--ice);
           color: #0a2238;
+        }
+        :global(.view-btn) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          height: 36px;
+          padding: 0 12px;
+          border-radius: 8px;
+          border: 1px solid var(--sky);
+          background: none;
+          color: var(--sky);
+          font: 600 13px/1 var(--sans);
+          text-decoration: none;
+          white-space: nowrap;
+          flex-shrink: 0;
+          transition: background 0.15s ease, color 0.15s ease;
+        }
+        :global(.view-btn:hover) {
+          background: var(--sky);
+          color: #06192b;
+        }
+        :global(.view-btn:focus-visible) {
+          outline: 2px solid var(--ice);
+          outline-offset: 2px;
+        }
+        :global(.view-btn svg) {
+          width: 15px;
+          height: 15px;
+          display: block;
         }
         .desc-pop {
           position: absolute;
