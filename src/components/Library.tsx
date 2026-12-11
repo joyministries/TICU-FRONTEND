@@ -3,24 +3,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCurrency } from '@/lib/currency-context';
 import { useCart } from '@/lib/cart-context';
-import { api, mediaUrl } from '@/lib/api';
+import { mediaUrl } from '@/lib/api';
+import {
+  getCachedCatalog,
+  getCachedCategories,
+  getCatalog,
+  getCategories,
+  type CatalogBook as Book,
+  type CatalogCategory,
+} from '@/lib/catalog';
 import { formatMoney } from '@/lib/data';
-
-interface Book {
-  id: number;
-  title: string;
-  description: string;
-  price: number;
-  currency: string;
-  prices: Record<string, number>;
-  categories: { id: number; name: string }[];
-  created_at: string;
-  author: string;
-  short_description: string;
-  file_path: string;
-  cover_path: string;
-  format: string;
-}
 
 export default function Library({ preview = false }: { preview?: boolean }) {
   const { currency } = useCurrency();
@@ -28,20 +20,13 @@ export default function Library({ preview = false }: { preview?: boolean }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [books, setBooks] = useState<Book[]>([]);
-  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const gridRef = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState(6);
 
   const cartIds = new Set(items.map(item => item.id));
-
-  // The API filters by numeric category id; the UI selects by name.
-  const selectedCategoryId =
-    category === 'All' ? undefined : categories.find((c) => c.name === category)?.id;
-
-  useEffect(() => {
-    fetchCategories();
-  }, []);
+  const [brokenCovers, setBrokenCovers] = useState<Record<number, boolean>>({});
 
   // Mirror the header search box so typing there filters the library.
   useEffect(() => {
@@ -53,38 +38,29 @@ export default function Library({ preview = false }: { preview?: boolean }) {
     return () => input.removeEventListener('input', onInput);
   }, []);
 
+  // Load once: paint cached data immediately, then revalidate in the background.
+  // Hero and Library share one deduped request via lib/catalog. Search, category
+  // and currency filtering are client-side, so they never trigger a refetch.
   useEffect(() => {
-    fetchBooks();
-  }, [currency, query, category, categories]);
-
-  const fetchBooks = async () => {
-    setLoading(true);
-    try {
-      const response = await api.getBooks({
-        currency,
-        search: query || undefined,
-        category_id: selectedCategoryId ? String(selectedCategoryId) : undefined,
-      });
-      if (response.success) {
-        setBooks(response.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch books:', error);
-    } finally {
+    const cachedBooks = getCachedCatalog();
+    const cachedCategories = getCachedCategories();
+    if (cachedBooks?.length) {
+      setBooks(cachedBooks);
       setLoading(false);
     }
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const response = await api.getCategories();
-      if (response.success) {
-        setCategories(response.data.map((c: any) => ({ id: c.id, name: c.name })));
-      }
-    } catch (error) {
-      console.error('Failed to fetch categories:', error);
-    }
-  };
+    if (cachedCategories) setCategories(cachedCategories);
+    getCatalog()
+      .then((data) => {
+        if (data.length) setBooks(data);
+      })
+      .catch((error) => console.error('Failed to fetch books:', error))
+      .finally(() => setLoading(false));
+    getCategories()
+      .then((data) => {
+        if (data.length) setCategories(data);
+      })
+      .catch((error) => console.error('Failed to fetch categories:', error));
+  }, []);
 
   const filteredBooks = books.filter(
     (b) =>
@@ -149,9 +125,16 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           ) : filteredBooks.length > 0 ? (
             shownBooks.map((b) => (
               <article key={b.id} className="book">
-                <div className={`cover ${b.cover_path ? 'has-cover' : `c${((b.id - 1) % 6) + 1}`}`}>
-                  {b.cover_path ? (
-                    <img src={mediaUrl(b.cover_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <div className={`cover ${b.cover_path && !brokenCovers[b.id] ? 'has-cover' : `c${((b.id - 1) % 6) + 1}`}`}>
+                  {b.cover_path && !brokenCovers[b.id] ? (
+                    <img
+                      src={mediaUrl(b.cover_path)}
+                      alt=""
+                      loading={preview ? 'eager' : 'lazy'}
+                      decoding="async"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={() => setBrokenCovers((prev) => ({ ...prev, [b.id]: true }))}
+                    />
                   ) : (
                     <>
                       <span className="ct">{b.title}</span>

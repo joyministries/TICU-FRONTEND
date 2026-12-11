@@ -1,36 +1,25 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api, mediaUrl } from '@/lib/api';
-
-interface Book {
-  id: number;
-  title: string;
-  author: string;
-  cover_path: string;
-  format: string;
-}
+import { mediaUrl } from '@/lib/api';
+import { getCachedCatalog, getCatalog, type CatalogBook as Book } from '@/lib/catalog';
 
 export default function Hero() {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
+  const [brokenCovers, setBrokenCovers] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
-    fetchFeaturedBooks();
-  }, []);
-
-  const fetchFeaturedBooks = async () => {
-    try {
-      const response = await api.getBooks({ limit: 3 });
-      if (response.success) {
-        setBooks(response.data.slice(0, 3));
-      }
-    } catch (error) {
-      console.error('Failed to fetch featured books:', error);
-    } finally {
+    const cached = getCachedCatalog();
+    if (cached?.length) {
+      setBooks(cached.slice(0, 3));
       setLoading(false);
     }
-  };
+    getCatalog()
+      .then((data) => setBooks(data.slice(0, 3)))
+      .catch((error) => console.error('Failed to fetch featured books:', error))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <section className="hero">
@@ -54,8 +43,15 @@ export default function Hero() {
         ) : books.length > 0 ? (
           books.map((book, index) => (
             <div key={book.id} className={`cover c${(index % 6) + 1}`}>
-              {book.cover_path ? (
-                <img src={mediaUrl(book.cover_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              {book.cover_path && !brokenCovers[book.id] ? (
+                <img
+                  src={mediaUrl(book.cover_path)}
+                  alt=""
+                  loading="eager"
+                  decoding="async"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  onError={() => setBrokenCovers((prev) => ({ ...prev, [book.id]: true }))}
+                />
               ) : (
                 <>
                   <span className="ct">{book.title}</span>

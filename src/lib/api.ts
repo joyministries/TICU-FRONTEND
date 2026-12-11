@@ -12,6 +12,9 @@ export function mediaUrl(path?: string | null): string {
   if (!path) return '';
   if (/^https?:\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) return path;
   if (path.startsWith('/uploads')) return `${API_ORIGIN}${path}`;
+  // Legacy rows stored covers under /ebooks/covers/… but the files ship in the
+  // frontend public/covers folder.
+  if (path.startsWith('/ebooks/covers/')) return path.replace('/ebooks/covers/', '/covers/');
   return path;
 }
 
