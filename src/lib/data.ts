@@ -42,6 +42,21 @@ export type Currency = keyof typeof RATES;
 
 export const CURRENCIES = Object.keys(RATES) as Currency[];
 
+export const CURRENCY_NAMES: Record<Currency, string> = {
+  USD: 'US Dollar',
+  KES: 'Kenyan Shilling',
+  ZAR: 'South African Rand',
+  NGN: 'Nigerian Naira',
+  GHS: 'Ghanaian Cedi',
+  EGP: 'Egyptian Pound',
+  MAD: 'Moroccan Dirham',
+  TND: 'Tunisian Dinar',
+  XOF: 'West African CFA Franc',
+  XAF: 'Central African CFA Franc',
+  EUR: 'Euro',
+  GBP: 'British Pound',
+};
+
 export const CATEGORIES = ['All', ...Array.from(new Set(BOOKS.map((b) => b.cat)))];
 
 export const ESCAPE_MAP: Record<string, string> = {

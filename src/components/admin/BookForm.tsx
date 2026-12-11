@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { api, mediaUrl } from '@/lib/api';
-import { CURRENCIES } from '@/lib/data';
+import { CURRENCIES, CURRENCY_NAMES } from '@/lib/data';
 
 export type AdminBook = {
   id?: number;
@@ -210,11 +210,11 @@ export default function BookForm({ book, categories, onClose, onSaved }: Props) 
           {/* Prices */}
           <div className="a-field">
             <label className="a-label">Prices per currency</label>
-            <p className="a-hint" style={{ marginBottom: 8 }}>Set the USD price at minimum; other currencies fall back to USD when blank.</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }}>
+            <p className="a-hint" style={{ marginBottom: 8 }}>Set the US Dollar (USD) price at minimum; other currencies fall back to USD when blank.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
               {CURRENCIES.map((c) => (
                 <div key={c}>
-                  <label className="a-hint a-mono" style={{ display: 'block', marginBottom: 3 }}>{c}</label>
+                  <label className="a-hint" style={{ display: 'block', marginBottom: 3 }}>{CURRENCY_NAMES[c]}</label>
                   <input className="a-input" type="number" step="0.01" value={prices[c]} onChange={(e) => setPrices((p) => ({ ...p, [c]: e.target.value }))} placeholder="0.00" />
                 </div>
               ))}
