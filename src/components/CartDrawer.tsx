@@ -86,17 +86,9 @@ export default function CartDrawer() {
             
             <div className="cart-footer">
               <div className="cart-summary">
-                <div className="summary-row">
-                  <span>Subtotal</span>
-                  <span>{formatMoney(getTotal(), currency)}</span>
-                </div>
-                <div className="summary-row">
-                  <span>VAT (16%)</span>
-                  <span>{formatMoney(getTotal() * 0.16, currency)}</span>
-                </div>
                 <div className="summary-row total">
                   <span>Total</span>
-                  <span>{formatMoney(getTotal() * 1.16, currency)}</span>
+                  <span>{formatMoney(getTotal(), currency)}</span>
                 </div>
               </div>
               <button

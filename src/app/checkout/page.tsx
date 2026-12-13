@@ -70,8 +70,7 @@ function CheckoutInner() {
   }
 
   const subtotal = getTotal();
-  const vat = subtotal * 0.16;
-  const total = subtotal + vat;
+  const total = subtotal;
 
   const placeOrder = async () => {
     setError('');
@@ -147,12 +146,6 @@ function CheckoutInner() {
 
         <aside style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 12, padding: 20 }}>
           <h2 style={{ font: '600 18px/1 var(--serif)', marginBottom: 16 }}>Order summary</h2>
-          <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)', marginBottom: 10 }}>
-            <span>Subtotal</span><span>{formatMoney(subtotal, currency)}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)', marginBottom: 10 }}>
-            <span>VAT (16%)</span><span>{formatMoney(vat, currency)}</span>
-          </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--line)', paddingTop: 14, marginTop: 6, fontWeight: 700, fontSize: 17 }}>
             <span>Total</span><span>{formatMoney(total, currency)}</span>
           </div>

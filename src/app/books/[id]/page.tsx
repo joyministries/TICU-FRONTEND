@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { CurrencyProvider, useCurrency } from '@/lib/currency-context';
 import { CartProvider, useCart } from '@/lib/cart-context';
 import Header from '@/components/Header';
@@ -15,7 +15,6 @@ import { getCachedCatalog, getCatalog, type CatalogBook } from '@/lib/catalog';
 function BookView() {
   const params = useParams<{ id: string }>();
   const id = Number(params?.id);
-  const router = useRouter();
   const { currency } = useCurrency();
   const { items, addItem } = useCart();
   const [book, setBook] = useState<CatalogBook | null>(null);
@@ -98,10 +97,8 @@ function BookView() {
   const description = book.description || book.short_description || '';
 
   const addToCart = () => {
-    if (!inCart) {
-      addItem({ id: book.id, title: book.title, price, currency: 'USD' });
-    }
-    router.push('/checkout');
+    if (inCart) return;
+    addItem({ id: book.id, title: book.title, price, currency: 'USD' });
   };
 
   return (
@@ -145,8 +142,12 @@ function BookView() {
           <p className="bv-price">{formatMoney(price, currency)}</p>
 
           <div className="bv-actions">
-            <button className={`btn ${inCart ? 'ghost' : ''}`} onClick={addToCart}>
-              {inCart ? 'Go to checkout' : 'Add to cart'}
+            <button
+              className={`btn ${inCart ? 'ghost' : ''}`}
+              onClick={addToCart}
+              disabled={inCart}
+            >
+              {inCart ? 'In cart' : 'Add to cart'}
             </button>
           </div>
 
