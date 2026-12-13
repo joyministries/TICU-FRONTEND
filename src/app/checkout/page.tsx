@@ -156,13 +156,35 @@ function CheckoutInner() {
           <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--line)', paddingTop: 14, marginTop: 6, fontWeight: 700, fontSize: 17 }}>
             <span>Total</span><span>{formatMoney(total, currency)}</span>
           </div>
-          <button className="checkout-btn" style={{ marginTop: 20, width: '100%', height: 44, borderRadius: 8, border: 'none', background: 'var(--sky)', color: '#06121f', fontWeight: 700, cursor: 'pointer', opacity: placing ? 0.6 : 1 }} onClick={placeOrder} disabled={placing}>
+          <a
+            href="/library"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginTop: 20,
+              width: '100%',
+              height: 42,
+              borderRadius: 8,
+              border: '1px solid var(--line)',
+              background: 'transparent',
+              color: 'var(--text)',
+              fontWeight: 600,
+              fontSize: 14,
+              textDecoration: 'none',
+            }}
+          >
+            Browse / Add to order
+          </a>
+          <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 16, marginBottom: 8, lineHeight: 1.5 }}>
+            Payment
+          </p>
+          <button className="checkout-btn" style={{ width: '100%', height: 44, borderRadius: 8, border: 'none', background: 'var(--sky)', color: '#06121f', fontWeight: 700, cursor: 'pointer', opacity: placing ? 0.6 : 1 }} onClick={placeOrder} disabled={placing}>
             {placing ? 'Placing order…' : 'Place order'}
           </button>
           <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 12, lineHeight: 1.5 }}>
             This creates a pending order. Payment is completed via PayFast.
           </p>
-          <a href="/library" style={{ display: 'inline-block', marginTop: 10, color: 'var(--sky)', fontSize: 13 }}>Continue shopping</a>
         </aside>
       </div>
 

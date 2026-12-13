@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { api, mediaUrl } from '@/lib/api';
-import { CURRENCIES, CURRENCY_NAMES } from '@/lib/data';
+import { CURRENCIES, CURRENCY_NAMES, RATES } from '@/lib/data';
 
 export type AdminBook = {
   id?: number;
@@ -32,6 +32,19 @@ type Props = {
 
 const FORMATS = ['PDF', 'EPUB', 'PDF · EPUB'];
 
+// Every title sells for the same price; local currencies are derived from USD.
+const STANDARD_USD = 8.99;
+const ZERO_DECIMAL = new Set(['KES', 'NGN', 'XOF', 'XAF']);
+
+function standardPrices(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of CURRENCIES) {
+    const value = STANDARD_USD * RATES[c];
+    out[c] = ZERO_DECIMAL.has(c) ? String(Math.round(value)) : String(Number(value.toFixed(2)));
+  }
+  return out;
+}
+
 export default function BookForm({ book, categories, onClose, onSaved }: Props) {
   const editing = !!book?.id;
   const [form, setForm] = useState({
@@ -52,10 +65,11 @@ export default function BookForm({ book, categories, onClose, onSaved }: Props) 
   });
 
   const [prices, setPrices] = useState<Record<string, string>>(() => {
+    const defaults = !book?.id ? standardPrices() : null;
     const out: Record<string, string> = {};
     for (const c of CURRENCIES) {
       const v = book?.prices?.[c];
-      out[c] = v != null ? String(v) : '';
+      out[c] = v != null ? String(v) : defaults ? defaults[c] : '';
     }
     return out;
   });

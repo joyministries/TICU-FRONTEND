@@ -92,12 +92,17 @@ export default function Library({ preview = false }: { preview?: boolean }) {
   const shownBooks = preview ? filteredBooks.slice(0, cols * 2) : filteredBooks;
 
   const handleAddToCart = (book: Book) => {
-    addItem({
-      id: book.id,
-      title: book.title,
-      price: book.prices?.USD ?? book.price,
-      currency: 'USD',
-    });
+    const alreadyInCart = items.some((item) => item.id === book.id);
+    if (!alreadyInCart) {
+      addItem({
+        id: book.id,
+        title: book.title,
+        price: book.prices?.USD ?? book.price,
+        currency: 'USD',
+      });
+    }
+    // Go straight to checkout; the cart is already persisted synchronously.
+    router.push('/checkout');
   };
 
   return (

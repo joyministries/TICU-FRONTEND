@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { CurrencyProvider, useCurrency } from '@/lib/currency-context';
 import { CartProvider, useCart } from '@/lib/cart-context';
 import Header from '@/components/Header';
@@ -15,11 +15,16 @@ import { getCachedCatalog, getCatalog, type CatalogBook } from '@/lib/catalog';
 function BookView() {
   const params = useParams<{ id: string }>();
   const id = Number(params?.id);
+  const router = useRouter();
   const { currency } = useCurrency();
   const { items, addItem } = useCart();
   const [book, setBook] = useState<CatalogBook | null>(null);
   const [loading, setLoading] = useState(true);
   const [broken, setBroken] = useState(false);
+  const [tab, setTab] = useState<'summary' | 'read'>('summary');
+  const [sample, setSample] = useState<string | null>(null);
+  const [sampleStatus, setSampleStatus] = useState<'idle' | 'loading' | 'ready' | 'missing'>('idle');
+  const loadedSampleFor = useRef<number | null>(null);
 
   useEffect(() => {
     if (!Number.isFinite(id)) {
@@ -43,6 +48,25 @@ function BookView() {
       })
       .finally(() => setLoading(false));
   }, [id]);
+
+  // Load the sample pages lazily when the reader opens the "Read more" tab.
+  useEffect(() => {
+    if (tab !== 'read' || !book?.id) return;
+    if (loadedSampleFor.current === book.id) return;
+    loadedSampleFor.current = book.id;
+    setSample(null);
+    setSampleStatus('loading');
+    fetch(`/samples/${book.id}.txt`)
+      .then((res) => {
+        if (!res.ok) throw new Error('missing');
+        return res.text();
+      })
+      .then((text) => {
+        setSample(text);
+        setSampleStatus('ready');
+      })
+      .catch(() => setSampleStatus('missing'));
+  }, [tab, book?.id]);
 
   if (loading && !book) {
     return (
@@ -74,7 +98,10 @@ function BookView() {
   const description = book.description || book.short_description || '';
 
   const addToCart = () => {
-    addItem({ id: book.id, title: book.title, price, currency: 'USD' });
+    if (!inCart) {
+      addItem({ id: book.id, title: book.title, price, currency: 'USD' });
+    }
+    router.push('/checkout');
   };
 
   return (
@@ -119,17 +146,63 @@ function BookView() {
 
           <div className="bv-actions">
             <button className={`btn ${inCart ? 'ghost' : ''}`} onClick={addToCart}>
-              {inCart ? 'In cart' : 'Add to cart'}
+              {inCart ? 'Go to checkout' : 'Add to cart'}
             </button>
-            <Link className="btn ghost" href="/checkout">
-              Checkout
-            </Link>
           </div>
 
-          <div className="bv-desc">
-            <h2>About this book</h2>
-            <p>{description || 'No description has been added for this title yet.'}</p>
+          <div className="bv-tabs" role="tablist" aria-label="Book details">
+            <button
+              type="button"
+              role="tab"
+              id="tab-summary"
+              aria-selected={tab === 'summary'}
+              aria-controls="panel-summary"
+              className={`bv-tab ${tab === 'summary' ? 'active' : ''}`}
+              onClick={() => setTab('summary')}
+            >
+              Summary
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-read"
+              aria-selected={tab === 'read'}
+              aria-controls="panel-read"
+              className={`bv-tab ${tab === 'read' ? 'active' : ''}`}
+              onClick={() => setTab('read')}
+            >
+              Read more
+            </button>
           </div>
+
+          {tab === 'summary' ? (
+            <div
+              className="bv-panel bv-backcover"
+              id="panel-summary"
+              role="tabpanel"
+              aria-labelledby="tab-summary"
+            >
+              <p className="bv-backcover-label">Back cover</p>
+              <p className="bv-summary">
+                {description || 'No description has been added for this title yet.'}
+              </p>
+              <button type="button" className="bv-readmore-link" onClick={() => setTab('read')}>
+                Read a few pages
+                <span aria-hidden="true"> →</span>
+              </button>
+            </div>
+          ) : (
+            <div className="bv-panel" id="panel-read" role="tabpanel" aria-labelledby="tab-read">
+              <p className="bv-sample-label">Sample · first few pages</p>
+              {sampleStatus === 'loading' && <p className="bv-sample-note">Loading sample…</p>}
+              {sampleStatus === 'missing' && (
+                <p className="bv-sample-note">A sample isn’t available for this title yet.</p>
+              )}
+              {sampleStatus === 'ready' && sample && (
+                <div className="bv-sample-text">{sample}</div>
+              )}
+            </div>
+          )}
 
           <dl className="bv-facts">
             {book.format && (
@@ -222,23 +295,76 @@ function BookView() {
           gap: 12px;
           margin-top: 20px;
         }
-        .bv-desc {
+        .bv-tabs {
+          display: flex;
+          gap: 24px;
           margin-top: 36px;
-          padding-top: 24px;
-          border-top: 1px solid var(--line);
+          border-bottom: 1px solid var(--line);
         }
-        .bv-desc h2 {
-          font: 600 14px/1 var(--sans);
+        .bv-tab {
+          appearance: none;
+          background: none;
+          border: none;
+          border-bottom: 2px solid transparent;
+          margin-bottom: -1px;
+          padding: 12px 0;
+          font: 600 12px/1 var(--sans);
           letter-spacing: 0.12em;
           text-transform: uppercase;
           color: var(--muted);
-          margin-bottom: 12px;
+          cursor: pointer;
+          transition: color 0.15s ease, border-color 0.15s ease;
         }
-        .bv-desc p {
-          font-size: 16px;
-          line-height: 1.75;
+        .bv-tab:hover {
+          color: var(--text);
+        }
+        .bv-tab.active {
+          color: var(--text);
+          border-bottom-color: var(--sky);
+        }
+        .bv-tab:focus-visible {
+          outline: 2px solid var(--ice);
+          outline-offset: 3px;
+        }
+        .bv-panel {
+          padding-top: 24px;
+        }
+        .bv-backcover-label,
+        .bv-sample-label {
+          font: 600 11px/1 var(--sans);
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: var(--sky);
+          margin-bottom: 14px;
+        }
+        .bv-summary {
+          font: 400 clamp(18px, 2vw, 22px)/1.6 var(--serif);
+          max-width: 58ch;
           white-space: pre-line;
-          max-width: 68ch;
+          color: var(--text);
+        }
+        .bv-readmore-link {
+          appearance: none;
+          background: none;
+          border: none;
+          padding: 0;
+          margin-top: 22px;
+          font: 600 14px/1 var(--sans);
+          color: var(--sky);
+          cursor: pointer;
+        }
+        .bv-readmore-link:hover {
+          text-decoration: underline;
+        }
+        .bv-sample-note {
+          color: var(--muted);
+          font-size: 15px;
+        }
+        .bv-sample-text {
+          white-space: pre-line;
+          font: 400 15.5px/1.75 var(--sans);
+          max-width: 70ch;
+          color: var(--text);
         }
         .bv-facts {
           display: flex;

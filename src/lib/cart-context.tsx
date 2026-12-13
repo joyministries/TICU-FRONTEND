@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 import { useCurrency } from './currency-context';
 import { formatMoney } from '@/lib/data';
 
@@ -32,63 +32,77 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [synced, setSynced] = useState(false);
+  const itemsRef = useRef<CartItem[]>([]);
 
   // Load cart from localStorage on mount
   useEffect(() => {
     const savedCart = localStorage.getItem('ticu-cart');
+    let loaded: CartItem[] = [];
     if (savedCart) {
       try {
-        setItems(JSON.parse(savedCart));
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) loaded = parsed;
       } catch {
-        setItems([]);
+        loaded = [];
       }
     }
+    itemsRef.current = loaded;
+    setItems(loaded);
     setSynced(true);
   }, []);
 
-  // Save cart to localStorage whenever it changes
-  useEffect(() => {
-    if (synced) {
-      localStorage.setItem('ticu-cart', JSON.stringify(items));
+  // Persist synchronously as well as in state. Navigating straight to checkout
+  // after "Add to cart" can unmount this provider before an effect would run.
+  const commit = useCallback((next: CartItem[]) => {
+    itemsRef.current = next;
+    setItems(next);
+    try {
+      localStorage.setItem('ticu-cart', JSON.stringify(next));
+    } catch {
+      /* storage unavailable — state still works for this page */
     }
-  }, [items, synced]);
+  }, []);
+
+  // Keep the ref aligned if items are ever replaced outside commit.
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
   const addItem = useCallback((book: { id: number; title: string; price: number; currency: string }) => {
-    setItems(prev => {
-      const existing = prev.find(item => item.id === book.id);
-      if (existing) {
-        return prev.map(item => 
+    const prev = itemsRef.current;
+    const existing = prev.find((item) => item.id === book.id);
+    const next = existing
+      ? prev.map((item) =>
           item.id === book.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      }
-      return [...prev, { 
-        id: book.id, 
-        title: book.title, 
-        price: book.price, 
-        currency: book.currency, 
-        quantity: 1 
-      }];
-    });
-    setIsOpen(true);
-  }, []);
+        )
+      : [
+          ...prev,
+          {
+            id: book.id,
+            title: book.title,
+            price: book.price,
+            currency: book.currency,
+            quantity: 1,
+          },
+        ];
+    commit(next);
+  }, [commit]);
 
   const removeItem = useCallback((id: number) => {
-    setItems(prev => prev.filter(item => item.id !== id));
-  }, []);
+    commit(itemsRef.current.filter((item) => item.id !== id));
+  }, [commit]);
 
   const updateQuantity = useCallback((id: number, quantity: number) => {
     if (quantity <= 0) {
-      removeItem(id);
+      commit(itemsRef.current.filter((item) => item.id !== id));
       return;
     }
-    setItems(prev => prev.map(item => 
-      item.id === id ? { ...item, quantity } : item
-    ));
-  }, [removeItem]);
+    commit(itemsRef.current.map((item) => (item.id === id ? { ...item, quantity } : item)));
+  }, [commit]);
 
   const clearCart = useCallback(() => {
-    setItems([]);
-  }, []);
+    commit([]);
+  }, [commit]);
 
   const getTotal = useCallback(() => {
     return items.reduce((total, item) => {
