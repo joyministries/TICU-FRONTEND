@@ -10,6 +10,8 @@ type Category = { id: number; name: string };
 type Book = AdminBook & {
   id: number;
   categories?: { id: number; name: string }[];
+  purchase_count?: number;
+  order_count?: number;
 };
 
 const COVER_FALLBACK =
@@ -126,16 +128,17 @@ export default function AdminBooksPage() {
                 <th>Title</th>
                 <th>Category</th>
                 <th>Price</th>
+                <th>Sold</th>
                 <th>Status</th>
                 <th style={{ width: 140 }}></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="a-empty">Loading books…</td></tr>
+                <tr><td colSpan={7} className="a-empty">Loading books…</td></tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="a-empty">
+                  <td colSpan={7} className="a-empty">
                     {books.length === 0
                       ? 'No books yet. Click “Add book” to create your first title.'
                       : 'No titles match your search.'}
@@ -162,6 +165,16 @@ export default function AdminBooksPage() {
                       <td>{catNames}</td>
                       <td className="a-mono">
                         {b.is_free ? 'Free' : b.prices?.USD != null ? `$${Number(b.prices.USD).toFixed(2)}` : '—'}
+                      </td>
+                      <td
+                        className="a-mono"
+                        title={
+                          b.order_count != null
+                            ? `${b.order_count} completed order${b.order_count === 1 ? '' : 's'}`
+                            : undefined
+                        }
+                      >
+                        {b.purchase_count != null ? b.purchase_count : '—'}
                       </td>
                       <td>{statusBadges(b)}</td>
                       <td>
