@@ -42,6 +42,16 @@ export default function Header() {
             ))}
           </select>
           
+          {isAuthenticated && (
+            <a
+              className="link"
+              href="/auth/purchases"
+              style={{ color: 'var(--sky)', fontWeight: 600, fontSize: 14 }}
+            >
+              My Purchases
+            </a>
+          )}
+
           {isAuthenticated ? (
             <div style={{ position: 'relative' }}>
               <button
