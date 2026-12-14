@@ -7,6 +7,7 @@ import { CartProvider, useCart } from '@/lib/cart-context';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import { formatMoney, RATES, type Currency } from '@/lib/data';
+import { initiatePayFast, submitPayFastForm } from '@/lib/payfast';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
@@ -17,14 +18,63 @@ function CheckoutInner() {
   const { items, getTotal, clearCart, synced } = useCart();
   const { currency } = useCurrency();
   const [placing, setPlacing] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
+  const [paymentError, setPaymentError] = useState('');
   const [orderId, setOrderId] = useState<number | null>(null);
+  const [amountZar, setAmountZar] = useState<number | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/auth/signin?callback=/checkout');
     }
   }, [authLoading, user, router]);
+
+  const payOrder = async (id: number) => {
+    setPaymentError('');
+    setPaying(true);
+    try {
+      const form = await initiatePayFast(id);
+      setAmountZar(form.amount_zar);
+      submitPayFastForm(form);
+    } catch (e: any) {
+      setPaymentError(e?.message || 'Could not start the PayFast payment. Please try again.');
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const placeOrder = async () => {
+    setError('');
+    setPaymentError('');
+    setPlacing(true);
+    try {
+      const rate = RATES[currency as Currency] || 1;
+      const res = await api.post<{ id: number }>('/orders', {
+        user_id: user!.id,
+        currency,
+        payment_method: 'payfast',
+        items: items.map((i) => ({
+          id: i.id,
+          price: Number((i.price * rate).toFixed(2)),
+          quantity: i.quantity,
+        })),
+      });
+      const id = (res as any)?.data?.id;
+      if (typeof id !== 'number') {
+        throw new Error('The order could not be created. Please try again.');
+      }
+      clearCart();
+      setOrderId(id);
+      // Create the order first, then hand the browser to PayFast. If this
+      // fails the order stays pending and the screen below offers a retry.
+      await payOrder(id);
+    } catch (e: any) {
+      setError(e?.message || 'Could not place the order. Please try again.');
+    } finally {
+      setPlacing(false);
+    }
+  };
 
   if (authLoading || !synced || !user) {
     return (
@@ -38,19 +88,55 @@ function CheckoutInner() {
     return (
       <main className="wrap" style={{ maxWidth: 640, padding: '72px 0 96px' }}>
         <p style={{ color: 'var(--sky)', fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', fontSize: 12 }}>
-          Order placed
+          Order created
         </p>
         <h1 style={{ font: '500 clamp(28px,4vw,42px)/1.1 var(--serif)', marginTop: 10 }}>
-          Thank you, {user.first_name || user.username}.
+          One more step, {user.first_name || user.username}.
         </h1>
         <p style={{ color: 'var(--muted)', marginTop: 12, fontSize: 16, lineHeight: 1.6 }}>
-          Order <b style={{ color: 'var(--text)' }}>#{orderId}</b> has been created and is pending payment.
-          You can find it under your orders.
+          Order <b style={{ color: 'var(--text)' }}>#{orderId}</b> is saved. Complete the secure
+          PayFast payment to unlock your books.
         </p>
+
+        {paymentError && (
+          <div
+            style={{
+              marginTop: 20,
+              padding: '12px 16px',
+              borderRadius: 8,
+              background: 'rgba(239,68,68,0.12)',
+              border: '1px solid rgba(239,68,68,0.4)',
+              color: '#fca5a5',
+              fontSize: 14,
+            }}
+          >
+            {paymentError}
+          </div>
+        )}
+
+        {amountZar != null && (
+          <p style={{ color: 'var(--muted)', marginTop: 14, fontSize: 14 }}>
+            PayFast will charge <b style={{ color: 'var(--text)' }}>R{amountZar.toFixed(2)}</b> (ZAR).
+          </p>
+        )}
+
         <div style={{ display: 'flex', gap: 12, marginTop: 28, flexWrap: 'wrap' }}>
-          <a className="btn" href="/auth/orders">View my orders</a>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => payOrder(orderId)}
+            disabled={paying}
+            style={{ opacity: paying ? 0.6 : 1, cursor: paying ? 'wait' : 'pointer' }}
+          >
+            {paying ? 'Opening PayFast…' : 'Pay now with PayFast'}
+          </button>
+          <a className="btn ghost" href="/auth/orders">View my orders</a>
           <a className="btn ghost" href="/library">Keep browsing</a>
         </div>
+
+        <p style={{ color: 'var(--muted)', marginTop: 20, fontSize: 13, lineHeight: 1.6 }}>
+          Nothing was charged yet. If you cancel on PayFast you can retry here or from your orders.
+        </p>
       </main>
     );
   }
@@ -71,31 +157,8 @@ function CheckoutInner() {
 
   const subtotal = getTotal();
   const total = subtotal;
-
-  const placeOrder = async () => {
-    setError('');
-    setPlacing(true);
-    try {
-      const rate = RATES[currency as Currency] || 1;
-      const res = await api.post<{ id: number }>('/orders', {
-        user_id: user.id,
-        currency,
-        payment_method: 'payfast',
-        items: items.map((i) => ({
-          id: i.id,
-          price: Number((i.price * rate).toFixed(2)),
-          quantity: i.quantity,
-        })),
-      });
-      const id = (res as any)?.data?.id;
-      clearCart();
-      setOrderId(typeof id === 'number' ? id : 0);
-    } catch (e: any) {
-      setError(e?.message || 'Could not place the order. Please try again.');
-    } finally {
-      setPlacing(false);
-    }
-  };
+  const zarTotal = formatMoney(total, 'ZAR');
+  const busy = placing || paying;
 
   return (
     <main className="wrap" style={{ maxWidth: 900, padding: '56px 0 96px' }}>
@@ -172,11 +235,27 @@ function CheckoutInner() {
           <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 16, marginBottom: 8, lineHeight: 1.5 }}>
             Payment
           </p>
-          <button className="checkout-btn" style={{ width: '100%', height: 44, borderRadius: 8, border: 'none', background: 'var(--sky)', color: '#06121f', fontWeight: 700, cursor: 'pointer', opacity: placing ? 0.6 : 1 }} onClick={placeOrder} disabled={placing}>
-            {placing ? 'Placing order…' : 'Place order'}
+          <button
+            className="checkout-btn"
+            style={{
+              width: '100%',
+              height: 44,
+              borderRadius: 8,
+              border: 'none',
+              background: 'var(--sky)',
+              color: '#06121f',
+              fontWeight: 700,
+              cursor: busy ? 'wait' : 'pointer',
+              opacity: busy ? 0.6 : 1,
+            }}
+            onClick={placeOrder}
+            disabled={busy}
+          >
+            {placing ? 'Creating order…' : paying ? 'Opening PayFast…' : 'Place order & pay'}
           </button>
           <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 12, lineHeight: 1.5 }}>
-            This creates a pending order. Payment is completed via PayFast.
+            Secure payment by PayFast. PayFast settles in South African rand — about{' '}
+            <b style={{ color: 'var(--text)' }}>{zarTotal}</b> for this order.
           </p>
         </aside>
       </div>

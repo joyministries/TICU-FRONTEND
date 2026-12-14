@@ -379,11 +379,29 @@ select {
 .book .cover {
   aspect-ratio: 2/3;
   width: 100%;
-  transition: transform .2s;
+  border-radius: 3px 7px 7px 3px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .38);
+  transition: transform .2s, box-shadow .2s;
 }
 
 .book:hover .cover {
   transform: translateY(-4px);
+  box-shadow: 0 20px 38px rgba(0, 0, 0, .52);
+}
+
+/* Real cover art fills the whole frame; the CSS-only fallback keeps its border. */
+.cover.has-cover {
+  padding: 0;
+  background: #0b1522;
+}
+.cover.has-cover::before {
+  display: none;
+}
+.cover.has-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .meta {

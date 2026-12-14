@@ -42,7 +42,10 @@ export default function Hero() {
           </>
         ) : books.length > 0 ? (
           books.map((book, index) => (
-            <div key={book.id} className={`cover c${(index % 6) + 1}`}>
+            <div
+              key={book.id}
+              className={`cover c${(index % 6) + 1}${book.cover_path && !brokenCovers[book.id] ? ' has-cover' : ''}`}
+            >
               {book.cover_path && !brokenCovers[book.id] ? (
                 <img
                   src={mediaUrl(book.cover_path)}

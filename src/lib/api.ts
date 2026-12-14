@@ -58,6 +58,9 @@ class ApiService {
     if (params?.category_id) query.set('category_id', params.category_id);
     if (params?.limit) query.set('limit', params.limit.toString());
     if (params?.offset) query.set('offset', params.offset.toString());
+    // Bump when catalog data changes (prices, cover paths) so the CDN serves
+    // the new payload immediately instead of a stale cached response.
+    query.set('v', '4');
     
     return this.request<{ success: boolean; data: any[] }>(`/public/books?${query.toString()}`);
   }
