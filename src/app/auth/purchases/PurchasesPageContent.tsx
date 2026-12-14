@@ -48,6 +48,7 @@ export function PurchasesPageContent() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [payingId, setPayingId] = useState<number | null>(null);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [resendingId, setResendingId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -92,6 +93,24 @@ export function PurchasesPageContent() {
       setError(e?.message || 'Could not start the PayFast payment. Please try again.');
     } finally {
       setPayingId(null);
+    }
+  };
+
+  const cancel = async (order: Order) => {
+    if (!window.confirm(`Cancel order #${order.id}? The books will be removed from this order.`)) {
+      return;
+    }
+    setCancellingId(order.id);
+    setError('');
+    setNotice('');
+    try {
+      await api.post(`/orders/${order.id}/cancel`, {});
+      setNotice(`Order #${order.id} was cancelled.`);
+      await load();
+    } catch (e: any) {
+      setError(e?.message || 'Could not cancel this order. Please try again.');
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -394,18 +413,32 @@ export function PurchasesPageContent() {
                     {order.delivery_email ? ` · ${order.delivery_email}` : ''}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => pay(order)}
-                  disabled={payingId === order.id}
-                  style={{
-                    opacity: payingId === order.id ? 0.6 : 1,
-                    cursor: payingId === order.id ? 'wait' : 'pointer',
-                  }}
-                >
-                  {payingId === order.id ? 'Opening PayFast…' : 'Complete payment'}
-                </button>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => pay(order)}
+                    disabled={payingId === order.id || cancellingId === order.id}
+                    style={{
+                      opacity: payingId === order.id ? 0.6 : 1,
+                      cursor: payingId === order.id ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {payingId === order.id ? 'Opening PayFast…' : 'Complete payment'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => cancel(order)}
+                    disabled={payingId === order.id || cancellingId === order.id}
+                    style={{
+                      opacity: cancellingId === order.id ? 0.6 : 1,
+                      cursor: cancellingId === order.id ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {cancellingId === order.id ? 'Cancelling…' : 'Cancel order'}
+                  </button>
+                </div>
               </div>
             ))}
           </div>

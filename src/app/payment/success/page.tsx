@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { CurrencyProvider } from '@/lib/currency-context';
-import { CartProvider } from '@/lib/cart-context';
+import { CartProvider, useCart } from '@/lib/cart-context';
 import { api, mediaUrl } from '@/lib/api';
 import { getCatalog, type CatalogBook } from '@/lib/catalog';
 import Header from '@/components/Header';
@@ -29,6 +29,7 @@ interface Order {
 }
 
 function SuccessInner() {
+  const { clearCart } = useCart();
   const [orderId, setOrderId] = useState('');
   const [order, setOrder] = useState<Order | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -38,8 +39,13 @@ function SuccessInner() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setOrderId(params.get('order_id') || params.get('m_payment_id') || '');
-  }, []);
+    const id = params.get('order_id') || params.get('m_payment_id') || '';
+    setOrderId(id);
+    // Returning from PayFast is the end of this cart's life. Clear it even if
+    // the buyer backed out of the payment, so pending titles are not left in
+    // the cart looking unpaid.
+    if (id) clearCart();
+  }, [clearCart]);
 
   useEffect(() => {
     if (!orderId) return;

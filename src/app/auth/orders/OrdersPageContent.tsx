@@ -41,6 +41,7 @@ function statusStyle(status: string) {
   if (status === 'completed') return { color: '#4ade80', border: 'rgba(74,222,128,0.35)', bg: 'rgba(74,222,128,0.1)' };
   if (status === 'failed') return { color: '#f87171', border: 'rgba(248,113,113,0.35)', bg: 'rgba(248,113,113,0.1)' };
   if (status === 'refunded') return { color: '#c084fc', border: 'rgba(192,132,252,0.35)', bg: 'rgba(192,132,252,0.1)' };
+  if (status === 'cancelled') return { color: '#94a3b8', border: 'rgba(148,163,184,0.35)', bg: 'rgba(148,163,184,0.1)' };
   return { color: 'var(--sky)', border: 'rgba(56,189,248,0.35)', bg: 'rgba(56,189,248,0.1)' };
 }
 
@@ -50,6 +51,7 @@ export function OrdersPageContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [payingId, setPayingId] = useState<number | null>(null);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -79,6 +81,22 @@ export function OrdersPageContent() {
       setError(e?.message || 'Could not start the PayFast payment. Please try again.');
     } finally {
       setPayingId(null);
+    }
+  };
+
+  const cancel = async (order: Order) => {
+    if (!window.confirm(`Cancel order #${order.id}? The books will be removed from this order.`)) {
+      return;
+    }
+    setCancellingId(order.id);
+    setError('');
+    try {
+      await api.post(`/orders/${order.id}/cancel`, {});
+      await load();
+    } catch (e: any) {
+      setError(e?.message || 'Could not cancel this order. Please try again.');
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -210,19 +228,40 @@ export function OrdersPageContent() {
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ font: '600 18px/1 var(--serif)' }}>{money(order.total, order.currency)}</div>
                     {pending && (
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => pay(order)}
-                        disabled={payingId === order.id}
+                      <div
                         style={{
+                          display: 'flex',
+                          gap: 8,
+                          justifyContent: 'flex-end',
+                          flexWrap: 'wrap',
                           marginTop: 10,
-                          opacity: payingId === order.id ? 0.6 : 1,
-                          cursor: payingId === order.id ? 'wait' : 'pointer',
                         }}
                       >
-                        {payingId === order.id ? 'Opening PayFast…' : 'Pay now'}
-                      </button>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => pay(order)}
+                          disabled={payingId === order.id || cancellingId === order.id}
+                          style={{
+                            opacity: payingId === order.id ? 0.6 : 1,
+                            cursor: payingId === order.id ? 'wait' : 'pointer',
+                          }}
+                        >
+                          {payingId === order.id ? 'Opening PayFast…' : 'Pay now'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn ghost"
+                          onClick={() => cancel(order)}
+                          disabled={payingId === order.id || cancellingId === order.id}
+                          style={{
+                            opacity: cancellingId === order.id ? 0.6 : 1,
+                            cursor: cancellingId === order.id ? 'wait' : 'pointer',
+                          }}
+                        >
+                          {cancellingId === order.id ? 'Cancelling…' : 'Cancel order'}
+                        </button>
+                      </div>
                     )}
                     {order.status === 'completed' && (
                       <a

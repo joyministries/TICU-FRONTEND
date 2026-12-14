@@ -2,21 +2,29 @@
 
 import { useEffect, useState } from 'react';
 import { CurrencyProvider } from '@/lib/currency-context';
-import { CartProvider } from '@/lib/cart-context';
+import { CartProvider, useCart } from '@/lib/cart-context';
+import { api } from '@/lib/api';
 import { initiatePayFast, submitPayFastForm } from '@/lib/payfast';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 
 function CancelInner() {
+  const { clearCart } = useCart();
   const [orderId, setOrderId] = useState('');
   const [retrying, setRetrying] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setOrderId(params.get('order_id') || params.get('m_payment_id') || '');
-  }, []);
+    const id = params.get('order_id') || params.get('m_payment_id') || '';
+    setOrderId(id);
+    // The order already owns these titles; do not leave them looking like an
+    // unpaid cart after the buyer returns from PayFast.
+    if (id) clearCart();
+  }, [clearCart]);
 
   const retry = async () => {
     const id = Number(orderId);
@@ -30,6 +38,24 @@ function CancelInner() {
       setError(e?.message || 'Could not restart the PayFast payment. Please try again.');
     } finally {
       setRetrying(false);
+    }
+  };
+
+  const cancelOrder = async () => {
+    const id = Number(orderId);
+    if (!Number.isFinite(id) || id <= 0) return;
+    if (!window.confirm(`Cancel order #${id}? The books will be removed from this order.`)) {
+      return;
+    }
+    setError('');
+    setCancelling(true);
+    try {
+      await api.post(`/orders/${id}/cancel`, {});
+      setCancelled(true);
+    } catch (e: any) {
+      setError(e?.message || 'Could not cancel this order. Please try again.');
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -78,8 +104,9 @@ function CancelInner() {
           No money was taken.
         </h1>
         <p style={{ color: 'var(--muted)', marginTop: 14, fontSize: 16, lineHeight: 1.65 }}>
-          Your order is saved as pending. You can try the PayFast payment again now, or come back
-          to it from your orders.
+          {cancelled
+            ? `Order #${orderId} has been cancelled. No money was taken and no books were unlocked.`
+            : 'Your order is saved as pending. You can try the PayFast payment again now, or come back to it from your orders.'}
         </p>
 
         {orderId && (
@@ -117,16 +144,27 @@ function CancelInner() {
         )}
 
         <div style={{ display: 'flex', gap: 12, marginTop: 30, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {orderId && (
-            <button
-              type="button"
-              className="btn"
-              onClick={retry}
-              disabled={retrying}
-              style={{ opacity: retrying ? 0.6 : 1, cursor: retrying ? 'wait' : 'pointer' }}
-            >
-              {retrying ? 'Opening PayFast…' : 'Try payment again'}
-            </button>
+          {orderId && !cancelled && (
+            <>
+              <button
+                type="button"
+                className="btn"
+                onClick={retry}
+                disabled={retrying || cancelling}
+                style={{ opacity: retrying ? 0.6 : 1, cursor: retrying ? 'wait' : 'pointer' }}
+              >
+                {retrying ? 'Opening PayFast…' : 'Try payment again'}
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={cancelOrder}
+                disabled={retrying || cancelling}
+                style={{ opacity: cancelling ? 0.6 : 1, cursor: cancelling ? 'wait' : 'pointer' }}
+              >
+                {cancelling ? 'Cancelling…' : 'Cancel this order'}
+              </button>
+            </>
           )}
           <a className="btn ghost" href="/auth/orders">View my orders</a>
           <a className="btn ghost" href="/library">Keep browsing</a>
