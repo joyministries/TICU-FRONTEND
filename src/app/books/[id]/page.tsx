@@ -8,7 +8,9 @@ import { CartProvider, useCart } from '@/lib/cart-context';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
-import { mediaUrl } from '@/lib/api';
+import PurchaseButtons from '@/components/PurchaseButtons';
+import { api, mediaUrl } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
 import { formatMoney } from '@/lib/data';
 import { getCachedCatalog, getCatalog, type CatalogBook } from '@/lib/catalog';
 
@@ -16,10 +18,16 @@ function BookView() {
   const params = useParams<{ id: string }>();
   const id = Number(params?.id);
   const { currency } = useCurrency();
+  const { user } = useAuth();
   const { items, addItem } = useCart();
   const [book, setBook] = useState<CatalogBook | null>(null);
   const [loading, setLoading] = useState(true);
   const [broken, setBroken] = useState(false);
+  const [ownership, setOwnership] = useState<{
+    owned: boolean;
+    can_download: boolean;
+    can_read_online: boolean;
+  } | null>(null);
   const [tab, setTab] = useState<'summary' | 'read'>('summary');
   const [sample, setSample] = useState<string | null>(null);
   const [sampleStatus, setSampleStatus] = useState<'idle' | 'loading' | 'ready' | 'missing'>('idle');
@@ -66,6 +74,29 @@ function BookView() {
       })
       .catch(() => setSampleStatus('missing'));
   }, [tab, book?.id]);
+
+  // If the signed-in member already owns this book, replace "Add to cart"
+  // with the actual download/read actions.
+  useEffect(() => {
+    if (!user?.id || !book?.id) {
+      setOwnership(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get<{ owned: boolean; can_download: boolean; can_read_online: boolean }>(
+        `/users/${user.id}/library/check/${book.id}`
+      )
+      .then((res) => {
+        if (!cancelled) setOwnership(res?.data ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setOwnership(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, book?.id]);
 
   if (loading && !book) {
     return (
@@ -142,13 +173,61 @@ function BookView() {
           <p className="bv-price">{formatMoney(price, currency)}</p>
 
           <div className="bv-actions">
-            <button
-              className={`btn ${inCart ? 'ghost' : ''}`}
-              onClick={addToCart}
-              disabled={inCart}
-            >
-              {inCart ? 'In cart' : 'Add to cart'}
-            </button>
+            {ownership?.owned && ownership.can_download ? (
+              <>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '7px 12px',
+                    borderRadius: 999,
+                    border: '1px solid rgba(74,222,128,0.35)',
+                    background: 'rgba(74,222,128,0.1)',
+                    color: '#4ade80',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: '.06em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Owned
+                </span>
+                <PurchaseButtons bookId={book.id} />
+              </>
+            ) : ownership?.owned ? (
+              <>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '7px 12px',
+                    borderRadius: 999,
+                    border: '1px solid rgba(248,113,113,0.35)',
+                    background: 'rgba(248,113,113,0.1)',
+                    color: '#f87171',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: '.06em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Payment pending
+                </span>
+                <Link className="btn" href="/auth/orders">
+                  Complete payment
+                </Link>
+              </>
+            ) : (
+              <button
+                className={`btn ${inCart ? 'ghost' : ''}`}
+                onClick={addToCart}
+                disabled={inCart}
+              >
+                {inCart ? 'In cart' : 'Add to cart'}
+              </button>
+            )}
           </div>
 
           <div className="bv-tabs" role="tablist" aria-label="Book details">

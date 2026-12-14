@@ -81,6 +81,9 @@ export default function Header() {
                   <a href="/auth/account" style={{ display: 'block', padding: '12px 16px', color: 'var(--text)', fontSize: 14 }}>
                     My Account
                   </a>
+                  <a href="/auth/purchases" style={{ display: 'block', padding: '12px 16px', color: 'var(--text)', fontSize: 14 }}>
+                    My Purchases
+                  </a>
                   <a href="/auth/orders" style={{ display: 'block', padding: '12px 16px', color: 'var(--text)', fontSize: 14 }}>
                     My Orders
                   </a>

@@ -2,6 +2,13 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'https://ticu-backend.vercel.app/api';
 const API_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
 
+/** Resolve a backend-relative URL (e.g. /api/books/1/download/pdf). */
+export function apiUrl(path?: string | null): string {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_ORIGIN}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
 /**
  * Resolve a stored media path to a usable URL.
  * Uploaded files are stored relative (`/uploads/…`) but served by the API host,

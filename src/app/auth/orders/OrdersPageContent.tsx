@@ -19,6 +19,7 @@ interface Order {
   currency: string;
   created_at: string;
   payment_method?: string;
+  delivery_email?: string | null;
   items: OrderItem[];
 }
 
@@ -117,6 +118,7 @@ export function OrdersPageContent() {
           >
             {loading ? 'Refreshing…' : 'Refresh'}
           </button>
+          <a className="btn ghost" href="/auth/purchases">My Purchases</a>
           <a className="btn" href="/library">Browse library</a>
         </div>
       </div>
@@ -199,6 +201,11 @@ export function OrdersPageContent() {
                       {' · '}
                       {items.length} {items.length === 1 ? 'title' : 'titles'}
                     </p>
+                    {order.delivery_email && (
+                      <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 4 }}>
+                        Delivery: <span style={{ color: 'var(--text)' }}>{order.delivery_email}</span>
+                      </p>
+                    )}
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ font: '600 18px/1 var(--serif)' }}>{money(order.total, order.currency)}</div>
@@ -216,6 +223,15 @@ export function OrdersPageContent() {
                       >
                         {payingId === order.id ? 'Opening PayFast…' : 'Pay now'}
                       </button>
+                    )}
+                    {order.status === 'completed' && (
+                      <a
+                        className="btn ghost"
+                        href="/auth/purchases"
+                        style={{ marginTop: 10, display: 'inline-flex' }}
+                      >
+                        Open books
+                      </a>
                     )}
                   </div>
                 </div>

@@ -23,12 +23,17 @@ function CheckoutInner() {
   const [paymentError, setPaymentError] = useState('');
   const [orderId, setOrderId] = useState<number | null>(null);
   const [amountZar, setAmountZar] = useState<number | null>(null);
+  const [deliveryEmail, setDeliveryEmail] = useState('');
 
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace('/auth/signin?callback=/checkout');
     }
   }, [authLoading, user, router]);
+
+  useEffect(() => {
+    if (user?.email) setDeliveryEmail((current) => current || user.email);
+  }, [user?.email]);
 
   const payOrder = async (id: number) => {
     setPaymentError('');
@@ -47,6 +52,13 @@ function CheckoutInner() {
   const placeOrder = async () => {
     setError('');
     setPaymentError('');
+
+    const email = deliveryEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Enter a valid email address so we can send your ebook.');
+      return;
+    }
+
     setPlacing(true);
     try {
       const rate = RATES[currency as Currency] || 1;
@@ -54,6 +66,7 @@ function CheckoutInner() {
         user_id: user!.id,
         currency,
         payment_method: 'payfast',
+        delivery_email: email,
         items: items.map((i) => ({
           id: i.id,
           price: Number((i.price * rate).toFixed(2)),
@@ -96,6 +109,10 @@ function CheckoutInner() {
         <p style={{ color: 'var(--muted)', marginTop: 12, fontSize: 16, lineHeight: 1.6 }}>
           Order <b style={{ color: 'var(--text)' }}>#{orderId}</b> is saved. Complete the secure
           PayFast payment to unlock your books.
+        </p>
+        <p style={{ color: 'var(--muted)', marginTop: 8, fontSize: 14, lineHeight: 1.6 }}>
+          Ebooks will be sent to <b style={{ color: 'var(--text)' }}>{deliveryEmail}</b> and added
+          to My Purchases.
         </p>
 
         {paymentError && (
@@ -232,6 +249,33 @@ function CheckoutInner() {
           >
             Browse / Add to order
           </a>
+          <label style={{ display: 'block', marginTop: 18 }}>
+            <span style={{ display: 'block', color: 'var(--muted)', fontSize: 12.5, marginBottom: 6 }}>
+              Send my ebooks to
+            </span>
+            <input
+              type="email"
+              value={deliveryEmail}
+              onChange={(e) => setDeliveryEmail(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+              style={{
+                width: '100%',
+                height: 40,
+                borderRadius: 8,
+                border: '1px solid var(--line)',
+                background: 'var(--bg)',
+                color: 'var(--text)',
+                padding: '0 12px',
+                fontSize: 14,
+                outline: 'none',
+              }}
+            />
+            <span style={{ display: 'block', color: 'var(--muted)', fontSize: 12, marginTop: 6, lineHeight: 1.5 }}>
+              Your download link is sent here and the books appear in My Purchases.
+            </span>
+          </label>
           <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 16, marginBottom: 8, lineHeight: 1.5 }}>
             Payment
           </p>
