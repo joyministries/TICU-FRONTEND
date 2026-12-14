@@ -158,7 +158,7 @@ function SuccessInner() {
             </p>
             {order.delivery_email && (
               <p style={{ color: 'var(--muted)', marginTop: 8, fontSize: 13 }}>
-                Sent to <b style={{ color: 'var(--text)' }}>{order.delivery_email}</b>
+                Delivery email: <b style={{ color: 'var(--text)' }}>{order.delivery_email}</b>
               </p>
             )}
 

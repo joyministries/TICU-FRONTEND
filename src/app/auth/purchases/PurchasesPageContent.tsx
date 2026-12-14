@@ -274,7 +274,7 @@ export function PurchasesPageContent() {
                   </div>
                   <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 7 }}>
                     {order.created_at ? new Date(order.created_at).toLocaleDateString() : '—'}
-                    {order.delivery_email ? ` · sent to ${order.delivery_email}` : ''}
+                    {order.delivery_email ? ` · delivery email ${order.delivery_email}` : ''}
                   </p>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

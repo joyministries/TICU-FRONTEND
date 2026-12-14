@@ -251,7 +251,7 @@ function CheckoutInner() {
           </a>
           <label style={{ display: 'block', marginTop: 18 }}>
             <span style={{ display: 'block', color: 'var(--muted)', fontSize: 12.5, marginBottom: 6 }}>
-              Send my ebooks to
+              Ebook delivery email
             </span>
             <input
               type="email"
@@ -273,7 +273,7 @@ function CheckoutInner() {
               }}
             />
             <span style={{ display: 'block', color: 'var(--muted)', fontSize: 12, marginTop: 6, lineHeight: 1.5 }}>
-              Your download link is sent here and the books appear in My Purchases.
+              We use this address for your ebook delivery. Your books also appear in My Purchases.
             </span>
           </label>
           <p style={{ color: 'var(--muted)', fontSize: 12.5, marginTop: 16, marginBottom: 8, lineHeight: 1.5 }}>
