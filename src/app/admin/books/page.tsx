@@ -149,6 +149,9 @@ export default function AdminBooksPage() {
                   const catNames = (b.categories && b.categories.length)
                     ? b.categories.map((c) => c.name).join(', ')
                     : categories.find((c) => c.id === Number(b.category_id))?.name || '—';
+                  const usdPrice = Number(b.prices?.USD ?? 0);
+                  const discount = Number(b.discount_percent) || 0;
+                  const salePrice = Number((usdPrice * (1 - discount / 100)).toFixed(2));
                   return (
                     <tr key={b.id}>
                       <td>
@@ -157,14 +160,33 @@ export default function AdminBooksPage() {
                           : <div className="a-thumb" />}
                       </td>
                       <td>
-                        <div style={{ fontWeight: 600, color: 'var(--a-ink)' }}>{b.name}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: 'var(--a-ink)' }}>
+                          <span>{b.name}</span>
+                          {b.is_new && <span className="a-badge a-badge-warning">New</span>}
+                        </div>
                         <div className="a-mono" style={{ fontSize: 11, color: 'var(--a-muted)' }}>
                           {b.author || '—'}{b.format ? ` · ${b.format}` : ''}
                         </div>
                       </td>
                       <td>{catNames}</td>
                       <td className="a-mono">
-                        {b.is_free ? 'Free' : b.prices?.USD != null ? `$${Number(b.prices.USD).toFixed(2)}` : '—'}
+                        {b.is_free ? (
+                          'Free'
+                        ) : b.prices?.USD != null ? (
+                          discount > 0 ? (
+                            <div>
+                              <div style={{ color: 'var(--a-muted)', fontSize: 11, textDecoration: 'line-through' }}>
+                                ${usdPrice.toFixed(2)}
+                              </div>
+                              <div>${salePrice.toFixed(2)}</div>
+                              <div className="a-hint" style={{ fontSize: 10 }}>{discount}% off</div>
+                            </div>
+                          ) : (
+                            `$${usdPrice.toFixed(2)}`
+                          )
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td
                         className="a-mono"

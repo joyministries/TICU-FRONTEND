@@ -21,6 +21,9 @@ export type AdminBook = {
   is_featured?: number | boolean;
   is_free?: number | boolean;
   prices?: Record<string, number>;
+  discount_percent?: number;
+  is_new?: boolean;
+  new_until?: string | null;
 };
 
 type Props = {
@@ -62,6 +65,7 @@ export default function BookForm({ book, categories, onClose, onSaved }: Props) 
     is_active: book?.is_active === undefined ? true : !!book.is_active,
     is_featured: !!book?.is_featured,
     is_free: !!book?.is_free,
+    discount_percent: book?.discount_percent != null ? String(book.discount_percent) : '0',
   });
 
   const [prices, setPrices] = useState<Record<string, string>>(() => {
@@ -78,6 +82,10 @@ export default function BookForm({ book, categories, onClose, onSaved }: Props) 
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [error, setError] = useState('');
+
+  const discountPercent = Math.min(90, Math.max(0, Number(form.discount_percent) || 0));
+  const usdPrice = Number(prices.USD) || 0;
+  const saleUsd = Number((usdPrice * (1 - discountPercent / 100)).toFixed(2));
 
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -116,6 +124,7 @@ export default function BookForm({ book, categories, onClose, onSaved }: Props) 
       page_count: form.page_count ? Number(form.page_count) : null,
       category_id: form.category_id ? Number(form.category_id) : null,
       prices: priceObj,
+      discount_percent: discountPercent,
     };
 
     setSaving(true);
@@ -233,6 +242,28 @@ export default function BookForm({ book, categories, onClose, onSaved }: Props) 
                 </div>
               ))}
             </div>
+          </div>
+
+          <div className="a-field">
+            <label className="a-label">Discount (%)</label>
+            <div className="a-row" style={{ alignItems: 'center', gap: 12 }}>
+              <input
+                className="a-input"
+                type="number"
+                min="0"
+                max="90"
+                step="1"
+                value={form.discount_percent}
+                onChange={(e) => set('discount_percent', e.target.value)}
+                style={{ maxWidth: 140 }}
+              />
+              <span className="a-hint">Applies to every currency</span>
+            </div>
+            <p className="a-hint" style={{ marginTop: 6 }}>
+              {discountPercent > 0 && usdPrice > 0
+                ? `USD sale price: $${saleUsd.toFixed(2)} (was $${usdPrice.toFixed(2)})`
+                : 'Set 0 for no discount. The charged price is always recalculated by the server.'}
+            </p>
           </div>
 
           <div className="a-row" style={{ gap: 20, marginTop: 4 }}>

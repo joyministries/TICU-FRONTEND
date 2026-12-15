@@ -5,8 +5,15 @@ export interface CatalogBook {
   title: string;
   description: string;
   price: number;
+  original_price?: number;
+  discount_percent?: number;
+  discount_amount?: number;
+  is_discounted?: boolean;
   currency: string;
   prices: Record<string, number>;
+  sale_prices?: Record<string, number>;
+  is_new?: boolean;
+  new_until?: string | null;
   categories: { id: number; name: string }[];
   created_at: string;
   author: string;
@@ -21,8 +28,8 @@ export interface CatalogCategory {
   name: string;
 }
 
-const BOOKS_KEY = 'ticu-books-v5';
-const CATEGORIES_KEY = 'ticu-categories-v5';
+const BOOKS_KEY = 'ticu-books-v6';
+const CATEGORIES_KEY = 'ticu-categories-v6';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 let booksInflight: Promise<CatalogBook[]> | null = null;

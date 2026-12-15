@@ -97,7 +97,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
     addItem({
       id: book.id,
       title: book.title,
-      price: book.prices?.USD ?? book.price,
+      price: book.price,
       currency: 'USD',
     });
   };
@@ -156,6 +156,12 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                       <span className="ca">{b.categories?.[0]?.name || 'Book'}</span>
                     </>
                   )}
+                  {b.is_new && <span className="badge-new">New</span>}
+                  {b.is_discounted && Number(b.original_price) > Number(b.price) && (
+                    <span className="badge-sale">
+                      -{Math.round(Number(b.discount_percent) || 0)}%
+                    </span>
+                  )}
                   {(b.description || b.short_description) && (
                     <span className="desc-pop" aria-hidden="true">
                       <span className="desc-inner">{b.description || b.short_description}</span>
@@ -171,7 +177,12 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                   </div>
                 </div>
                 <div className="buy">
-                  <span className="price">{formatMoney(b.prices?.USD ?? b.price, currency)}</span>
+                  <span className="price">
+                    {formatMoney(b.price, currency)}
+                    {b.is_discounted && Number(b.original_price) > Number(b.price) && (
+                      <s className="price-was">{formatMoney(Number(b.original_price), currency)}</s>
+                    )}
+                  </span>
                   <span className="buy-actions">
                     <Link
                       className="view-btn"
@@ -274,7 +285,30 @@ export default function Library({ preview = false }: { preview?: boolean }) {
           cursor: pointer;
         }
         :global(.book .cover) {
+          position: relative;
           flex-shrink: 0;
+        }
+        .badge-new,
+        .badge-sale {
+          position: absolute;
+          top: 10px;
+          z-index: 2;
+          padding: 5px 8px;
+          border-radius: 999px;
+          font: 700 10px/1 var(--sans);
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          pointer-events: none;
+        }
+        .badge-new {
+          left: 10px;
+          background: var(--ice);
+          color: #0a2238;
+        }
+        .badge-sale {
+          right: 10px;
+          background: var(--gold);
+          color: #1a1205;
         }
         .meta {
           min-width: 0;
@@ -430,10 +464,16 @@ export default function Library({ preview = false }: { preview?: boolean }) {
         .price {
           flex: 1 1 auto;
           min-width: 0;
+          display: flex;
+          align-items: baseline;
+          flex-wrap: wrap;
+          gap: 6px;
           font: 600 19px/1 var(--serif);
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
+        }
+        .price-was {
+          font: 500 12px/1 var(--sans);
+          color: var(--muted);
+          text-decoration: line-through;
         }
         .loading {
           grid-column: 1 / -1;

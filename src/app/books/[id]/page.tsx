@@ -124,7 +124,9 @@ function BookView() {
   }
 
   const inCart = items.some((item) => item.id === book.id);
-  const price = book.prices?.USD ?? book.price;
+  const price = Number(book.price ?? book.prices?.USD ?? 0);
+  const originalPrice = Number(book.original_price ?? book.prices?.USD ?? price);
+  const hasDiscount = !!book.is_discounted && originalPrice > price;
   const description = book.description || book.short_description || '';
 
   const addToCart = () => {
@@ -156,7 +158,10 @@ function BookView() {
         </div>
 
         <div className="bv-info">
-          <p className="bv-eyebrow">TICU Library</p>
+          <div className="bv-kicker">
+            <p className="bv-eyebrow">TICU Library</p>
+            {book.is_new && <span className="bv-new">New arrival</span>}
+          </div>
           <h1 className="bv-title">{book.title}</h1>
           {book.author && <p className="bv-author">by {book.author}</p>}
 
@@ -170,7 +175,15 @@ function BookView() {
             </div>
           )}
 
-          <p className="bv-price">{formatMoney(price, currency)}</p>
+          <p className="bv-price">
+            {formatMoney(price, currency)}
+            {hasDiscount && <s>{formatMoney(originalPrice, currency)}</s>}
+            {hasDiscount && (
+              <span className="bv-off">
+                {Math.round(Number(book.discount_percent) || 0)}% off
+              </span>
+            )}
+          </p>
 
           <div className="bv-actions">
             {ownership?.owned && ownership.can_download ? (
@@ -335,12 +348,30 @@ function BookView() {
           width: 100%;
           border-radius: 2px 8px 8px 2px;
         }
+        .bv-kicker {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
         .bv-eyebrow {
           font: 600 12px/1 var(--sans);
           letter-spacing: 0.18em;
           text-transform: uppercase;
           color: var(--sky);
-          margin-bottom: 14px;
+          margin: 0;
+        }
+        .bv-new {
+          display: inline-flex;
+          align-items: center;
+          padding: 5px 9px;
+          border-radius: 999px;
+          background: var(--ice);
+          color: #0a2238;
+          font: 700 10px/1 var(--sans);
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
         }
         .bv-title {
           font: 500 clamp(30px, 4.4vw, 52px)/1.05 var(--serif);
@@ -366,8 +397,28 @@ function BookView() {
           color: var(--muted);
         }
         .bv-price {
+          display: flex;
+          align-items: baseline;
+          flex-wrap: wrap;
+          gap: 10px;
           font: 600 32px/1 var(--serif);
           margin-top: 24px;
+        }
+        .bv-price s {
+          font: 500 17px/1 var(--sans);
+          color: var(--muted);
+          text-decoration: line-through;
+        }
+        .bv-off {
+          display: inline-flex;
+          align-items: center;
+          padding: 5px 9px;
+          border-radius: 999px;
+          background: var(--gold);
+          color: #1a1205;
+          font: 700 10px/1 var(--sans);
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
         }
         .bv-actions {
           display: flex;

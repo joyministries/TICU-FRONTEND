@@ -8,6 +8,7 @@ import { api, mediaUrl } from '@/lib/api';
 type Book = {
   id: number; name: string; author?: string; cover_path?: string | null;
   prices?: Record<string, number>; is_active?: number | boolean;
+  discount_percent?: number; is_new?: boolean;
 };
 
 const COVER_FALLBACK =
@@ -19,6 +20,20 @@ function Stat({ label, value }: { label: string; value: string | number }) {
       <div className="a-stat-label">{label}</div>
       <div className="a-stat-value">{value}</div>
     </div>
+  );
+}
+
+function PriceCell({ book }: { book: Book }) {
+  if (book.prices?.USD == null) return <>—</>;
+  const base = Number(book.prices.USD);
+  const discount = Number(book.discount_percent) || 0;
+  const sale = Number((base * (1 - discount / 100)).toFixed(2));
+  if (discount <= 0) return <>${base.toFixed(2)}</>;
+  return (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
+      <s style={{ color: 'var(--a-muted)', fontSize: 11 }}>${base.toFixed(2)}</s>
+      <span>${sale.toFixed(2)}</span>
+    </span>
   );
 }
 
@@ -93,10 +108,13 @@ export default function AdminDashboardPage() {
                           : <div className="a-thumb" />}
                       </td>
                       <td>
-                        <div style={{ fontWeight: 600, color: 'var(--a-ink)' }}>{b.name}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: 'var(--a-ink)' }}>
+                          <span>{b.name}</span>
+                          {b.is_new && <span className="a-badge a-badge-warning">New</span>}
+                        </div>
                         <div className="a-mono" style={{ fontSize: 11, color: 'var(--a-muted)' }}>{b.author || '—'}</div>
                       </td>
-                      <td className="a-mono">{b.prices?.USD != null ? `$${Number(b.prices.USD).toFixed(2)}` : '—'}</td>
+                      <td className="a-mono"><PriceCell book={b} /></td>
                       <td>
                         {b.is_active
                           ? <span className="a-badge a-badge-success">Active</span>
