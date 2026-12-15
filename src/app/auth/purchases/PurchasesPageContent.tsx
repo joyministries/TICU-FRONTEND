@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { api, mediaUrl } from '@/lib/api';
 import { getCatalog, type CatalogBook } from '@/lib/catalog';
@@ -300,6 +301,13 @@ export function PurchasesPageContent() {
                   <span style={{ font: '600 16px/1 var(--serif)' }}>
                     {money(order.total, order.currency)}
                   </span>
+                  <Link
+                    className="btn ghost"
+                    href={`/auth/receipts/${order.id}`}
+                    style={{ height: 34, padding: '0 12px', fontSize: 12.5 }}
+                  >
+                    Receipt
+                  </Link>
                   <button
                     type="button"
                     className="btn ghost"

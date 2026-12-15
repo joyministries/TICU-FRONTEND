@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import { initiatePayFast, submitPayFastForm } from '@/lib/payfast';
@@ -264,13 +265,22 @@ export function OrdersPageContent() {
                       </div>
                     )}
                     {order.status === 'completed' && (
-                      <a
-                        className="btn ghost"
-                        href="/auth/purchases"
-                        style={{ marginTop: 10, display: 'inline-flex' }}
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: 8,
+                          justifyContent: 'flex-end',
+                          flexWrap: 'wrap',
+                          marginTop: 10,
+                        }}
                       >
-                        Open books
-                      </a>
+                        <Link className="btn ghost" href={`/auth/receipts/${order.id}`}>
+                          Receipt
+                        </Link>
+                        <a className="btn ghost" href="/auth/purchases">
+                          Open books
+                        </a>
+                      </div>
                     )}
                   </div>
                 </div>

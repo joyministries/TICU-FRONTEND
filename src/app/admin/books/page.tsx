@@ -38,6 +38,8 @@ export default function AdminBooksPage() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Book | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [discountDrafts, setDiscountDrafts] = useState<Record<number, string>>({});
+  const [savingDiscountId, setSavingDiscountId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -95,13 +97,43 @@ export default function AdminBooksPage() {
     }
   };
 
+  const currentDiscount = (b: Book) => Math.min(90, Math.max(0, Number(b.discount_percent) || 0));
+  const draftFor = (b: Book) =>
+    discountDrafts[b.id] ?? String(currentDiscount(b));
+
+  const saveDiscount = async (b: Book) => {
+    const raw = discountDrafts[b.id] ?? String(currentDiscount(b));
+    const parsed = Number(raw);
+    const value = Number.isFinite(parsed)
+      ? Math.min(90, Math.max(0, Math.round(parsed)))
+      : 0;
+
+    setSavingDiscountId(b.id);
+    setError('');
+    try {
+      const res = await api.updateBook(b.id, { discount_percent: value });
+      setBooks((prev) =>
+        prev.map((x) => (x.id === b.id ? { ...x, ...res.data } : x))
+      );
+      setDiscountDrafts((prev) => {
+        const next = { ...prev };
+        delete next[b.id];
+        return next;
+      });
+    } catch (e: any) {
+      setError(e?.message || 'Could not save the discount.');
+    } finally {
+      setSavingDiscountId(null);
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="a-page-head">
         <div>
           <p className="a-eyebrow">Catalog</p>
           <h1 className="a-title">Books</h1>
-          <p className="a-subtitle">Add titles, set prices and publish to the store.</p>
+          <p className="a-subtitle">Add titles, set prices, give a percentage discount per book, and publish to the store.</p>
         </div>
         <button className="a-btn a-btn-primary" onClick={openNew}>Add book</button>
       </div>
@@ -119,6 +151,11 @@ export default function AdminBooksPage() {
         <span className="a-hint">{filtered.length} of {books.length} titles</span>
       </div>
 
+      <p className="a-hint" style={{ marginTop: -4, marginBottom: 14 }}>
+        To give a discount, type a percentage in the <strong>Discount</strong> column and press <strong>Save</strong>.
+        0 means no discount; the maximum is 90%.
+      </p>
+
       <div className="a-table-wrap">
         <div className="a-table-scroll">
           <table className="a-table">
@@ -128,6 +165,7 @@ export default function AdminBooksPage() {
                 <th>Title</th>
                 <th>Category</th>
                 <th>Price</th>
+                <th style={{ width: 170 }}>Discount</th>
                 <th>Sold</th>
                 <th>Status</th>
                 <th style={{ width: 140 }}></th>
@@ -135,10 +173,10 @@ export default function AdminBooksPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} className="a-empty">Loading books…</td></tr>
+                <tr><td colSpan={8} className="a-empty">Loading books…</td></tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="a-empty">
+                  <td colSpan={8} className="a-empty">
                     {books.length === 0
                       ? 'No books yet. Click “Add book” to create your first title.'
                       : 'No titles match your search.'}
@@ -187,6 +225,43 @@ export default function AdminBooksPage() {
                         ) : (
                           '—'
                         )}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <input
+                            className="a-input"
+                            type="number"
+                            min="0"
+                            max="90"
+                            step="1"
+                            inputMode="numeric"
+                            value={draftFor(b)}
+                            onChange={(e) => setDiscountDrafts((prev) => ({ ...prev, [b.id]: e.target.value }))}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                saveDiscount(b);
+                              }
+                            }}
+                            aria-label={`Discount percent for ${b.name}`}
+                            title="Type a percentage discount (0–90) and press Save."
+                            disabled={savingDiscountId === b.id}
+                            style={{ width: 64, padding: '5px 7px', fontSize: 12.5 }}
+                          />
+                          <span className="a-hint" style={{ fontSize: 11 }}>%</span>
+                          <button
+                            type="button"
+                            className="a-btn a-btn-secondary a-btn-sm"
+                            onClick={() => saveDiscount(b)}
+                            disabled={savingDiscountId === b.id}
+                            style={{ height: 28, padding: '0 8px', fontSize: 11.5 }}
+                          >
+                            {savingDiscountId === b.id ? 'Saving…' : 'Save'}
+                          </button>
+                        </div>
+                        <div className="a-hint" style={{ fontSize: 10.5, marginTop: 3 }}>
+                          {discount > 0 ? `${discount}% off` : 'No discount'}
+                        </div>
                       </td>
                       <td
                         className="a-mono"
