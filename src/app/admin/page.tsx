@@ -114,6 +114,7 @@ export default function AdminDashboardPage() {
           <div className="a-card-head"><span className="a-card-title">Quick actions</span></div>
           <div className="a-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <Link className="a-btn a-btn-primary" href="/admin/books?new=1">Add a new book</Link>
+            <Link className="a-btn a-btn-secondary" href="/admin/sales">View sales report</Link>
             <Link className="a-btn a-btn-secondary" href="/admin/categories?new=1">Create a category</Link>
             <Link className="a-btn a-btn-secondary" href="/admin/books">Edit prices &amp; covers</Link>
             <p className="a-hint" style={{ marginTop: 6 }}>

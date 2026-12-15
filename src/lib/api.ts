@@ -130,6 +130,12 @@ class ApiService {
     return this.request<{ success: boolean; data: any[] }>('/books');
   }
 
+  async getSalesStats(year?: number) {
+    return this.request<{ success: boolean; data: any }>(
+      `/admin/sales${year ? `?year=${year}` : ''}`
+    );
+  }
+
   async createBook(data: Record<string, any>) {
     return this.request<{ success: boolean; data: any }>('/books', {
       method: 'POST',

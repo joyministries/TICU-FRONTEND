@@ -11,6 +11,9 @@ const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLineca
 const IconDashboard = ({ className }: IconProps) => (
   <svg viewBox="0 0 24 24" className={className} {...s}><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>
 );
+const IconChart = ({ className }: IconProps) => (
+  <svg viewBox="0 0 24 24" className={className} {...s}><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" /></svg>
+);
 const IconBook = ({ className }: IconProps) => (
   <svg viewBox="0 0 24 24" className={className} {...s}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 5.5v15" /><path d="M8 7h8M8 10.5h8" /></svg>
 );
@@ -33,11 +36,18 @@ const IconX = ({ className }: IconProps) => (
 type NavItem = { href: string; label: string; group: string; icon: ComponentType<IconProps> };
 const navItems: NavItem[] = [
   { href: '/admin', label: 'Dashboard', group: 'Overview', icon: IconDashboard },
+  { href: '/admin/sales', label: 'Sales', group: 'Overview', icon: IconChart },
   { href: '/admin/books', label: 'Books', group: 'Catalog', icon: IconBook },
   { href: '/admin/categories', label: 'Categories', group: 'Catalog', icon: IconTag },
   { href: '/', label: 'View store', group: 'Account', icon: IconStore },
 ];
 const groups = ['Overview', 'Catalog', 'Account'];
+
+function isNavActive(pathname: string, href: string) {
+  if (href === '/') return pathname === '/';
+  if (href === '/admin') return pathname === '/admin';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -63,9 +73,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase() || 'A';
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username;
-  const activeName = navItems.find(
-    (n) => pathname === n.href || (n.href !== '/' && pathname.startsWith(n.href))
-  )?.label || 'Dashboard';
+  const activeName = navItems.find((n) => isNavActive(pathname, n.href))?.label || 'Dashboard';
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
@@ -92,7 +100,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <div key={group}>
                 <div className="admin-nav-group">{group}</div>
                 {items.map((item) => {
-                  const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+                  const active = isNavActive(pathname, item.href);
                   const Icon = item.icon;
                   return (
                     <Link
