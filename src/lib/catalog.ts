@@ -28,8 +28,8 @@ export interface CatalogCategory {
   name: string;
 }
 
-const BOOKS_KEY = 'ticu-books-v6';
-const CATEGORIES_KEY = 'ticu-categories-v6';
+const BOOKS_KEY = 'ticu-books-v7';
+const CATEGORIES_KEY = 'ticu-categories-v7';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 let booksInflight: Promise<CatalogBook[]> | null = null;
