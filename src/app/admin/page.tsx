@@ -48,7 +48,7 @@ export default function AdminDashboardPage() {
         const [booksRes, catsRes] = await Promise.all([api.getAdminBooks(), api.getCategories()]);
         setBooks(booksRes.data || []);
         const [ordersRes, usersRes] = await Promise.allSettled([
-          api.get<any[]>('/orders'),
+          api.get<any[]>('/admin/orders'),
           api.get<any[]>('/users'),
         ]);
         const orders = ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value.data) ? ordersRes.value.data.length : 0;

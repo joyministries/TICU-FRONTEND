@@ -116,6 +116,22 @@ class ApiService {
     });
   }
 
+  // Generic PATCH method
+  async patch<T>(endpoint: string, data: any): Promise<{ success: boolean; data: T; error?: string }> {
+    return this.request(endpoint, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Generic PUT method
+  async put<T>(endpoint: string, data: any): Promise<{ success: boolean; data: T; error?: string }> {
+    return this.request(endpoint, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
   async getBook(id: number, currency = 'USD') {
     return this.request<{ success: boolean; data: any }>(`/public/books/${id}?currency=${currency}`);
   }

@@ -3,15 +3,18 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { api } from '@/lib/api';
 
-interface User {
+export interface User {
   id: number;
   username: string;
   email: string;
   first_name: string;
   last_name: string;
+  phone?: string;
+  country?: string;
   role: string;
   is_active: boolean;
   created_at: string;
+  updated_at?: string;
 }
 
 interface AuthContextType {
@@ -21,6 +24,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<User>;
   register: (data: { username: string; email: string; password: string; first_name?: string; last_name?: string }) => Promise<User>;
   logout: () => void;
+  updateUser: (user: User) => void;
   isAuthenticated: boolean;
   isAdmin: boolean;
 }
@@ -73,6 +77,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('ticu-auth-user');
   }, []);
 
+  const updateUser = useCallback((next: User) => {
+    setUser(next);
+    localStorage.setItem('ticu-auth-user', JSON.stringify(next));
+  }, []);
+
   // Load token and user from localStorage on mount
   useEffect(() => {
     const savedToken = localStorage.getItem('ticu-auth-token');
@@ -119,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      updateUser,
       isAuthenticated: !!token && !!user,
       isAdmin: user?.role === 'admin',
     }}>
