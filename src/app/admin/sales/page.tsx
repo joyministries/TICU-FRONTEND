@@ -4,6 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { api, mediaUrl } from '@/lib/api';
 import { useLiveRefresh } from '@/lib/use-live-refresh';
+import {
+  SALES_EXPORT_SECTIONS,
+  downloadSalesExcel,
+  downloadSalesPdf,
+  type SalesExportSectionId,
+} from '@/lib/sales-export';
 
 type Summary = {
   revenue: number;
@@ -143,6 +149,12 @@ export default function AdminSalesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<'excel' | 'pdf'>('excel');
+  const [exportSections, setExportSections] = useState<SalesExportSectionId[]>(
+    SALES_EXPORT_SECTIONS.map((section) => section.id)
+  );
+  const [exportError, setExportError] = useState('');
   const requestId = useRef(0);
 
   const loadSales = useCallback(
@@ -173,7 +185,32 @@ export default function AdminSalesPage() {
     void loadSales(false);
   }, [loadSales, reloadKey]);
 
+  useEffect(() => {
+    if (!exportOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExportOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [exportOpen]);
+
   useLiveRefresh(() => loadSales(true), 10000);
+
+  const handleDownload = () => {
+    if (!data) return;
+    setExportError('');
+    if (exportSections.length === 0) {
+      setExportError('Select at least one section to download.');
+      return;
+    }
+    try {
+      if (exportFormat === 'excel') downloadSalesExcel(data, exportSections);
+      else downloadSalesPdf(data, exportSections);
+      setExportOpen(false);
+    } catch (e: any) {
+      setExportError(e?.message || 'Could not create the download. Please try again.');
+    }
+  };
 
   const years = useMemo(() => {
     const available = data?.available_years?.length ? data.available_years : [year];
@@ -233,6 +270,17 @@ export default function AdminSalesPage() {
             <option key={item} value={item}>{item}</option>
           ))}
         </select>
+        <button
+          className="a-btn a-btn-primary"
+          onClick={() => {
+            setExportError('');
+            setExportOpen(true);
+          }}
+          disabled={!data}
+          aria-haspopup="dialog"
+        >
+          Download
+        </button>
         <button
           className="a-btn a-btn-secondary"
           onClick={() => setReloadKey((key) => key + 1)}
@@ -599,6 +647,220 @@ export default function AdminSalesPage() {
         })}{' '}
         · {report.timezone} · revenue in USD.
       </p>
+
+      {exportOpen ? (
+        <div
+          className="a-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setExportOpen(false);
+          }}
+        >
+          <div
+            className="a-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sales-export-title"
+          >
+            <div className="a-modal-head">
+              <div>
+                <p className="a-eyebrow">Sales report</p>
+                <h2
+                  id="sales-export-title"
+                  className="a-card-title"
+                  style={{ marginTop: 2 }}
+                >
+                  Download sales data
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="a-x"
+                onClick={() => setExportOpen(false)}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="a-modal-body">
+              {exportError ? <div className="a-err">{exportError}</div> : null}
+
+              <div className="a-field">
+                <span className="a-label">Format</span>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  {(
+                    [
+                      { id: 'excel', label: 'Excel (.xls)', hint: 'Multi-sheet workbook' },
+                      { id: 'pdf', label: 'PDF (.pdf)', hint: 'Print-ready report' },
+                    ] as const
+                  ).map((option) => {
+                    const active = exportFormat === option.id;
+                    return (
+                      <label
+                        key={option.id}
+                        style={{
+                          flex: '1 1 180px',
+                          display: 'flex',
+                          gap: 10,
+                          alignItems: 'flex-start',
+                          padding: '12px 14px',
+                          border: `1px solid ${
+                            active ? 'var(--a-gold)' : 'var(--a-line)'
+                          }`,
+                          borderRadius: 10,
+                          cursor: 'pointer',
+                          background: active ? '#fdf9ec' : '#fff',
+                        }}
+                      >
+                        <input
+                          type="radio"
+                          name="sales-export-format"
+                          value={option.id}
+                          checked={active}
+                          onChange={() => setExportFormat(option.id)}
+                          style={{ marginTop: 2, accentColor: 'var(--a-navy)' }}
+                        />
+                        <span>
+                          <span
+                            style={{
+                              display: 'block',
+                              fontWeight: 600,
+                              color: 'var(--a-ink)',
+                            }}
+                          >
+                            {option.label}
+                          </span>
+                          <span className="a-hint">{option.hint}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="a-field">
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    marginBottom: 8,
+                  }}
+                >
+                  <span className="a-label" style={{ marginBottom: 0 }}>
+                    Data to include
+                  </span>
+                  <div className="a-row" style={{ gap: 6 }}>
+                    <button
+                      type="button"
+                      className="a-btn a-btn-ghost a-btn-sm"
+                      onClick={() => {
+                        setExportError('');
+                        setExportSections(SALES_EXPORT_SECTIONS.map((section) => section.id));
+                      }}
+                    >
+                      Select all
+                    </button>
+                    <button
+                      type="button"
+                      className="a-btn a-btn-ghost a-btn-sm"
+                      onClick={() => {
+                        setExportError('');
+                        setExportSections([]);
+                      }}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gap: 8,
+                  }}
+                >
+                  {SALES_EXPORT_SECTIONS.map((section) => {
+                    const checked = exportSections.includes(section.id);
+                    return (
+                      <label
+                        key={section.id}
+                        style={{
+                          display: 'flex',
+                          gap: 10,
+                          alignItems: 'flex-start',
+                          padding: '10px 12px',
+                          border: `1px solid ${
+                            checked ? 'var(--a-line)' : 'var(--a-line-soft)'
+                          }`,
+                          borderRadius: 9,
+                          cursor: 'pointer',
+                          background: checked ? '#fdfcf8' : '#fff',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const nextChecked = e.target.checked;
+                            setExportError('');
+                            setExportSections((previous) =>
+                              nextChecked
+                                ? previous.includes(section.id)
+                                  ? previous
+                                  : [...previous, section.id]
+                                : previous.filter((id) => id !== section.id)
+                            );
+                          }}
+                          style={{ marginTop: 2, accentColor: 'var(--a-navy)' }}
+                        />
+                        <span>
+                          <span
+                            style={{
+                              display: 'block',
+                              fontSize: 13,
+                              fontWeight: 600,
+                              color: 'var(--a-ink)',
+                            }}
+                          >
+                            {section.label}
+                          </span>
+                          <span className="a-hint">{section.description}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <p className="a-hint" style={{ marginTop: 4 }}>
+                Report year: <b>{report.selected_year}</b> · {report.timezone} · Revenue
+                normalised to USD.
+              </p>
+            </div>
+
+            <div className="a-modal-foot">
+              <button
+                type="button"
+                className="a-btn a-btn-secondary"
+                onClick={() => setExportOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="a-btn a-btn-primary"
+                onClick={handleDownload}
+                disabled={exportSections.length === 0}
+              >
+                {exportFormat === 'excel' ? 'Download Excel' : 'Download PDF'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </AdminLayout>
   );
 }
