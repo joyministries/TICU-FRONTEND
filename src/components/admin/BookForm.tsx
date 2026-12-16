@@ -39,13 +39,24 @@ const FORMATS = ['PDF', 'EPUB', 'PDF · EPUB'];
 const STANDARD_USD = 8.99;
 const ZERO_DECIMAL = new Set(['KES', 'NGN', 'XOF', 'XAF']);
 
-function standardPrices(): Record<string, string> {
-  const out: Record<string, string> = {};
+function convertedPrice(usd: number, currency: string): string {
+  const value = usd * RATES[currency as keyof typeof RATES];
+  return ZERO_DECIMAL.has(currency)
+    ? String(Math.round(value))
+    : String(Number(value.toFixed(2)));
+}
+
+function pricesFromUsd(usdValue: string): Record<string, string> {
+  const out: Record<string, string> = { USD: usdValue };
   for (const c of CURRENCIES) {
-    const value = STANDARD_USD * RATES[c];
-    out[c] = ZERO_DECIMAL.has(c) ? String(Math.round(value)) : String(Number(value.toFixed(2)));
+    if (c === 'USD') continue;
+    out[c] = usdValue.trim() === '' ? '' : convertedPrice(Number(usdValue) || 0, c);
   }
   return out;
+}
+
+function standardPrices(): Record<string, string> {
+  return pricesFromUsd(String(STANDARD_USD));
 }
 
 export default function BookForm({ book, categories, onClose, onSaved }: Props) {
@@ -233,12 +244,26 @@ export default function BookForm({ book, categories, onClose, onSaved }: Props) 
           {/* Prices */}
           <div className="a-field">
             <label className="a-label">Prices per currency</label>
-            <p className="a-hint" style={{ marginBottom: 8 }}>Set the US Dollar (USD) price at minimum; other currencies fall back to USD when blank.</p>
+            <p className="a-hint" style={{ marginBottom: 8 }}>Change the US Dollar (USD) price and every other currency is recalculated automatically using the store conversion rates. You can still fine-tune any currency afterwards.</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
               {CURRENCIES.map((c) => (
                 <div key={c}>
                   <label className="a-hint" style={{ display: 'block', marginBottom: 3 }}>{CURRENCY_NAMES[c]}</label>
-                  <input className="a-input" type="number" step="0.01" value={prices[c]} onChange={(e) => setPrices((p) => ({ ...p, [c]: e.target.value }))} placeholder="0.00" />
+                  <input
+                    className="a-input"
+                    type="number"
+                    step="0.01"
+                    value={prices[c]}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (c === 'USD') {
+                        setPrices((p) => ({ ...p, ...pricesFromUsd(value) }));
+                      } else {
+                        setPrices((p) => ({ ...p, [c]: value }));
+                      }
+                    }}
+                    placeholder="0.00"
+                  />
                 </div>
               ))}
             </div>
