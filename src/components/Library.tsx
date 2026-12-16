@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCurrency } from '@/lib/currency-context';
 import { useCart } from '@/lib/cart-context';
-import { mediaUrl } from '@/lib/api';
+import { useAuth } from '@/lib/auth-context';
+import { api, apiUrl, mediaUrl } from '@/lib/api';
 import {
   getCachedCatalog,
   getCachedCategories,
@@ -16,10 +17,19 @@ import {
 } from '@/lib/catalog';
 import { formatMoney } from '@/lib/data';
 
+type OwnedBook = {
+  can_download: boolean;
+  can_read_online: boolean;
+  downloads_remaining?: number;
+  limit_reached?: boolean;
+  license_status?: string;
+};
+
 export default function Library({ preview = false }: { preview?: boolean }) {
   const { currency } = useCurrency();
   const router = useRouter();
   const { items, addItem } = useCart();
+  const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [books, setBooks] = useState<Book[]>([]);
@@ -27,6 +37,9 @@ export default function Library({ preview = false }: { preview?: boolean }) {
   const [loading, setLoading] = useState(true);
   const gridRef = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState(6);
+  const [ownedBooks, setOwnedBooks] = useState<Record<number, OwnedBook>>({});
+  const [busyDownloadId, setBusyDownloadId] = useState<number | null>(null);
+  const [notice, setNotice] = useState('');
 
   const cartIds = new Set(items.map(item => item.id));
   const [brokenCovers, setBrokenCovers] = useState<Record<number, boolean>>({});
@@ -102,6 +115,60 @@ export default function Library({ preview = false }: { preview?: boolean }) {
     });
   };
 
+  const refreshOwned = useCallback(async () => {
+    if (preview || !user?.id) {
+      setOwnedBooks({});
+      return;
+    }
+    try {
+      const res = await api.get<any[]>(`/users/${user.id}/library?limit=200`);
+      const next: Record<number, OwnedBook> = {};
+      for (const row of res?.data || []) {
+        const id = Number(row?.book_id);
+        if (!Number.isFinite(id) || !id) continue;
+        next[id] = {
+          can_download: Boolean(row.can_download),
+          can_read_online: Boolean(row.can_read_online),
+          downloads_remaining:
+            row.downloads_remaining == null ? undefined : Number(row.downloads_remaining),
+          limit_reached: Boolean(row.limit_reached),
+          license_status: row.license_status,
+        };
+      }
+      setOwnedBooks(next);
+    } catch {
+      // Ownership badges are a convenience; the server still enforces access.
+    }
+  }, [preview, user?.id]);
+
+  useEffect(() => {
+    refreshOwned();
+    if (preview || !user?.id) return;
+    const onFocus = () => refreshOwned();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refreshOwned, preview, user?.id]);
+
+  const handleDownloadOwned = async (book: Book) => {
+    if (!user?.id) return;
+    setBusyDownloadId(book.id);
+    setNotice('');
+    try {
+      const res = await api.get<{ pdf_url?: string }>(
+        `/users/${user.id}/library/${book.id}/access?type=download`
+      );
+      const url = res?.data?.pdf_url;
+      if (!url) throw new Error('No download link was returned for this book.');
+      window.location.href = apiUrl(url);
+      window.setTimeout(refreshOwned, 2500);
+    } catch (e: any) {
+      setNotice(e?.message || 'Could not download this book. Please try again.');
+      refreshOwned();
+    } finally {
+      setBusyDownloadId(null);
+    }
+  };
+
   return (
     <>
       <section className="lib" id="library">
@@ -124,6 +191,11 @@ export default function Library({ preview = false }: { preview?: boolean }) {
             </div>
           )}
         </div>
+        {notice && !preview && (
+          <div className="lib-notice" role="status">
+            {notice}
+          </div>
+        )}
         <div className="grid" id="grid" ref={gridRef}>
           {loading ? (
             <div className="loading">Loading books...</div>
@@ -178,9 +250,24 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                 </div>
                 <div className="buy">
                   <span className="price">
-                    {formatMoney(b.price, currency)}
-                    {b.is_discounted && Number(b.original_price) > Number(b.price) && (
-                      <s className="price-was">{formatMoney(Number(b.original_price), currency)}</s>
+                    {!preview && ownedBooks[b.id] ? (
+                      <>
+                        <span className="owned-label">Owned</span>
+                        {typeof ownedBooks[b.id].downloads_remaining === 'number' &&
+                          !ownedBooks[b.id].limit_reached && (
+                            <span className="owned-sub">
+                              {ownedBooks[b.id].downloads_remaining} download
+                              {ownedBooks[b.id].downloads_remaining === 1 ? '' : 's'} left
+                            </span>
+                          )}
+                      </>
+                    ) : (
+                      <>
+                        {formatMoney(b.price, currency)}
+                        {b.is_discounted && Number(b.original_price) > Number(b.price) && (
+                          <s className="price-was">{formatMoney(Number(b.original_price), currency)}</s>
+                        )}
+                      </>
                     )}
                   </span>
                   <span className="buy-actions">
@@ -205,7 +292,46 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                       </svg>
                       <span>View</span>
                     </Link>
-                    {!preview && (
+                    {!preview && ownedBooks[b.id] ? (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDownloadOwned(b);
+                        }}
+                        disabled={
+                          busyDownloadId === b.id ||
+                          !ownedBooks[b.id].can_download ||
+                          ownedBooks[b.id].limit_reached ||
+                          ownedBooks[b.id].license_status === 'revoked'
+                        }
+                        aria-label={`Download ${b.title}`}
+                        title={
+                          ownedBooks[b.id].limit_reached
+                            ? 'Download limit reached. Read online instead.'
+                            : `Download ${b.title}`
+                        }
+                      >
+                        {busyDownloadId === b.id ? (
+                          <span aria-hidden="true" style={{ fontSize: 12 }}>…</span>
+                        ) : (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 3v12" />
+                            <path d="m7 10 5 5 5-5" />
+                            <path d="M5 21h14" />
+                          </svg>
+                        )}
+                      </button>
+                    ) : !preview ? (
                       <button
                         type="button"
                         className={`icon-btn cart-btn ${cartIds.has(b.id) ? 'in' : ''}`}
@@ -244,7 +370,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                           </svg>
                         )}
                       </button>
-                    )}
+                    ) : null}
                   </span>
                 </div>
               </article>
@@ -269,6 +395,26 @@ export default function Library({ preview = false }: { preview?: boolean }) {
         }
         .lib-viewall:hover {
           text-decoration: underline;
+        }
+        .lib-notice {
+          margin: 0 0 14px;
+          padding: 10px 12px;
+          border: 1px solid rgba(252, 211, 77, 0.35);
+          border-radius: 8px;
+          background: rgba(252, 211, 77, 0.08);
+          color: #fcd34d;
+          font-size: 13px;
+          line-height: 1.5;
+        }
+        .owned-label {
+          color: #4ade80;
+          font: 700 12px/1 var(--sans);
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+        }
+        .owned-sub {
+          color: var(--muted);
+          font: 500 12px/1 var(--sans);
         }
         :global(.card-link) {
           display: flex;
@@ -369,6 +515,15 @@ export default function Library({ preview = false }: { preview?: boolean }) {
         :global(.icon-btn:focus-visible) {
           outline: 2px solid var(--ice);
           outline-offset: 2px;
+        }
+        :global(.icon-btn:disabled) {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+        :global(.icon-btn:disabled:hover) {
+          background: none;
+          border-color: var(--line);
+          color: var(--sky);
         }
         :global(.icon-btn svg) {
           width: 17px;

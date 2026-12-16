@@ -34,6 +34,26 @@ export function mediaUrl(path?: string | null): string {
   return resolved;
 }
 
+const DEVICE_ID_KEY = 'ticu-device-id';
+
+function getDeviceId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    let id = localStorage.getItem(DEVICE_ID_KEY);
+    if (!id) {
+      const random =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      id = `web-${random}`;
+      localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
 class ApiService {
   private getToken(): string | null {
     if (typeof window === 'undefined') return null;
@@ -47,10 +67,12 @@ class ApiService {
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${API_BASE}${endpoint}`;
     const token = this.getToken();
+    const deviceId = getDeviceId();
     const response = await fetch(url, {
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(deviceId ? { 'X-Device-Id': deviceId } : {}),
         ...options.headers,
       },
       ...options,
