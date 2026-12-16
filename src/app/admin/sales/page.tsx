@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { api, mediaUrl } from '@/lib/api';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 
 type Summary = {
   revenue: number;
@@ -141,26 +142,38 @@ export default function AdminSalesPage() {
   const [data, setData] = useState<SalesStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const requestId = useRef(0);
+
+  const loadSales = useCallback(
+    async (silent = false) => {
+      const id = ++requestId.current;
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
+      try {
+        const res = await api.getSalesStats(year);
+        if (id !== requestId.current) return;
+        setData(res.data as SalesStats);
+        setLastUpdated(new Date());
+        setError('');
+      } catch (e: any) {
+        if (id !== requestId.current) return;
+        // Background polls keep the last good report instead of flashing an error.
+        if (!silent) setError(e?.message || 'Could not load the sales report.');
+      } finally {
+        if (id === requestId.current && !silent) setLoading(false);
+      }
+    },
+    [year]
+  );
 
   useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError('');
-    api
-      .getSalesStats(year)
-      .then((res) => {
-        if (alive) setData(res.data as SalesStats);
-      })
-      .catch((e: any) => {
-        if (alive) setError(e?.message || 'Could not load the sales report.');
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [year, reloadKey]);
+    void loadSales(false);
+  }, [loadSales, reloadKey]);
+
+  useLiveRefresh(() => loadSales(true), 10000);
 
   const years = useMemo(() => {
     const available = data?.available_years?.length ? data.available_years : [year];
@@ -196,6 +209,18 @@ export default function AdminSalesPage() {
         </p>
       </div>
       <div className="a-row">
+        <span
+          className="a-hint"
+          title="This report checks for new paid orders automatically while the tab is open."
+        >
+          {lastUpdated
+            ? `Live · updated ${lastUpdated.toLocaleTimeString('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              })}`
+            : 'Live · auto-updating'}
+        </span>
         <label className="a-hint" htmlFor="sales-year">Monthly year</label>
         <select
           id="sales-year"

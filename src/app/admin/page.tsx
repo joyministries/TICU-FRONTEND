@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { api, mediaUrl } from '@/lib/api';
+import { useLiveRefresh } from '@/lib/use-live-refresh';
 
 type Book = {
   id: number; name: string; author?: string; cover_path?: string | null;
@@ -42,23 +43,28 @@ export default function AdminDashboardPage() {
   const [counts, setCounts] = useState<{ categories: number; orders: number; users: number } | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [booksRes, catsRes] = await Promise.all([api.getAdminBooks(), api.getCategories()]);
-        setBooks(booksRes.data || []);
-        const [ordersRes, usersRes] = await Promise.allSettled([
-          api.get<any[]>('/admin/orders'),
-          api.get<any[]>('/users'),
-        ]);
-        const orders = ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value.data) ? ordersRes.value.data.length : 0;
-        const users = usersRes.status === 'fulfilled' && Array.isArray(usersRes.value.data) ? usersRes.value.data.length : 0;
-        setCounts({ categories: (catsRes.data || []).length, orders, users });
-      } catch (e: any) {
-        setError(e?.message || 'Could not load dashboard data.');
-      }
-    })();
+  const loadDashboard = useCallback(async (showError = false) => {
+    try {
+      const [booksRes, catsRes] = await Promise.all([api.getAdminBooks(), api.getCategories()]);
+      setBooks(booksRes.data || []);
+      const [ordersRes, usersRes] = await Promise.allSettled([
+        api.get<any[]>('/admin/orders'),
+        api.get<any[]>('/users'),
+      ]);
+      const orders = ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value.data) ? ordersRes.value.data.length : 0;
+      const users = usersRes.status === 'fulfilled' && Array.isArray(usersRes.value.data) ? usersRes.value.data.length : 0;
+      setCounts({ categories: (catsRes.data || []).length, orders, users });
+      setError('');
+    } catch (e: any) {
+      if (showError) setError(e?.message || 'Could not load dashboard data.');
+    }
   }, []);
+
+  useEffect(() => {
+    void loadDashboard(true);
+  }, [loadDashboard]);
+
+  useLiveRefresh(() => loadDashboard(false), 10000);
 
   const recent = books.slice(0, 5);
 
