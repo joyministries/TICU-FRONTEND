@@ -17,12 +17,21 @@ export function apiUrl(path?: string | null): string {
  */
 export function mediaUrl(path?: string | null): string {
   if (!path) return '';
-  if (/^https?:\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) return path;
-  if (path.startsWith('/uploads')) return `${API_ORIGIN}${path}`;
+  // The old Vercel frontend host now 404s. Rewrite stale absolute cover URLs
+  // to a path on the current storefront so cached API responses still render.
+  let resolved = path;
+  for (const origin of ['https://ticu-frontend.vercel.app', 'https://ticu.vercel.app']) {
+    if (resolved.startsWith(`${origin}/`)) {
+      resolved = resolved.slice(origin.length);
+      break;
+    }
+  }
+  if (/^https?:\/\//i.test(resolved) || resolved.startsWith('data:') || resolved.startsWith('blob:')) return resolved;
+  if (resolved.startsWith('/uploads')) return `${API_ORIGIN}${resolved}`;
   // Legacy rows stored covers under /ebooks/covers/… but the files ship in the
   // frontend public/covers folder.
-  if (path.startsWith('/ebooks/covers/')) return path.replace('/ebooks/covers/', '/covers/');
-  return path;
+  if (resolved.startsWith('/ebooks/covers/')) return resolved.replace('/ebooks/covers/', '/covers/');
+  return resolved;
 }
 
 class ApiService {
