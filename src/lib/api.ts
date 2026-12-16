@@ -57,9 +57,31 @@ class ApiService {
     });
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Request failed' }));
-      const err = new Error(error.message || `HTTP ${response.status}`) as Error & { status?: number };
+      // The backend returns `{ success: false, error: "..." }`. Prefer that
+      // human-readable text instead of leaking a bare `HTTP 401` to the UI.
+      const body = (await response.json().catch(() => null)) as
+        | { error?: string; message?: string; detail?: string; code?: string }
+        | null;
+      const fallbackByStatus: Record<number, string> = {
+        400: 'The request was invalid. Please check the details and try again.',
+        401: 'Your email or password is incorrect.',
+        403: 'You do not have permission to do that.',
+        404: 'The requested item could not be found.',
+        409: 'That action conflicts with the current state. Please refresh and try again.',
+        429: 'Too many attempts. Please wait a moment and try again.',
+        500: 'The server ran into a problem. Please try again shortly.',
+        502: 'The server is temporarily unavailable. Please try again shortly.',
+        503: 'The service is temporarily unavailable. Please try again shortly.',
+      };
+      const message =
+        body?.error ||
+        body?.message ||
+        body?.detail ||
+        fallbackByStatus[response.status] ||
+        `Request failed (HTTP ${response.status}).`;
+      const err = new Error(message) as Error & { status?: number; code?: string };
       err.status = response.status;
+      if (body?.code) err.code = body.code;
       throw err;
     }
 

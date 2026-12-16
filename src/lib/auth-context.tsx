@@ -33,7 +33,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const login = useCallback(async (email: string, password: string): Promise<User> => {
-    const response = await api.post<{ user: User; token: string }>('/auth/login', { email, password });
+    // Trim accidental copy/paste whitespace. The stored password itself has no
+    // meaningful leading/trailing spaces, and a single trailing space otherwise
+    // produces a confusing 401.
+    const response = await api.post<{ user: User; token: string }>('/auth/login', {
+      email: email.trim(),
+      password: password.trim(),
+    });
     if (response.success) {
       const { user, token } = response.data;
       setToken(token);
