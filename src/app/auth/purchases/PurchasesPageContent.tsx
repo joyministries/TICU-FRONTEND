@@ -24,6 +24,7 @@ interface Order {
   currency: string;
   created_at: string;
   delivery_email?: string | null;
+  email_resend_count?: number;
   items: OrderItem[];
 }
 
@@ -116,12 +117,23 @@ export function PurchasesPageContent() {
   };
 
   const resend = async (order: Order) => {
+    if (Number(order.email_resend_count || 0) >= 1) {
+      setNotice('Email resend limit reached. You can only resend this purchase email once.');
+      return;
+    }
     setResendingId(order.id);
     setError('');
     setNotice('');
     try {
       const res = await api.post<{ sent?: boolean }>(`/orders/${order.id}/resend-email`, {});
       if (res?.success) {
+        setOrders((prev) =>
+          prev.map((row) =>
+            row.id === order.id
+              ? { ...row, email_resend_count: Number(row.email_resend_count || 0) + 1 }
+              : row
+          )
+        );
         setNotice(`Email sent to ${order.delivery_email || user?.email || 'your inbox'}.`);
       } else {
         setNotice(
@@ -130,6 +142,13 @@ export function PurchasesPageContent() {
         );
       }
     } catch (e: any) {
+      if (e?.code === 'EMAIL_RESEND_LIMIT_REACHED') {
+        setOrders((prev) =>
+          prev.map((row) =>
+            row.id === order.id ? { ...row, email_resend_count: 1 } : row
+          )
+        );
+      }
       setNotice(e?.message || 'The email could not be sent. Your books are still available here.');
     } finally {
       setResendingId(null);
@@ -312,16 +331,35 @@ export function PurchasesPageContent() {
                     type="button"
                     className="btn ghost"
                     onClick={() => resend(order)}
-                    disabled={resendingId === order.id}
+                    disabled={
+                      resendingId === order.id || Number(order.email_resend_count || 0) >= 1
+                    }
+                    title={
+                      Number(order.email_resend_count || 0) >= 1
+                        ? 'Purchase email resend limit reached (one resend per order).'
+                        : 'You can resend this purchase email once.'
+                    }
                     style={{
                       height: 34,
                       padding: '0 12px',
                       fontSize: 12.5,
-                      opacity: resendingId === order.id ? 0.6 : 1,
-                      cursor: resendingId === order.id ? 'wait' : 'pointer',
+                      opacity:
+                        resendingId === order.id || Number(order.email_resend_count || 0) >= 1
+                          ? 0.6
+                          : 1,
+                      cursor:
+                        resendingId === order.id
+                          ? 'wait'
+                          : Number(order.email_resend_count || 0) >= 1
+                            ? 'not-allowed'
+                            : 'pointer',
                     }}
                   >
-                    {resendingId === order.id ? 'Sending…' : 'Email again'}
+                    {resendingId === order.id
+                      ? 'Sending…'
+                      : Number(order.email_resend_count || 0) >= 1
+                        ? 'Email resent'
+                        : 'Email again'}
                   </button>
                 </div>
               </div>
